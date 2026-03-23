@@ -1,0 +1,52 @@
+{
+  "compilerOptions": {
+    "target": "esnext",                                  
+    "module": "NodeNext",                              
+    "moduleResolution": "NodeNext",                     
+    "rootDir": "./src",                                  
+    "outDir": "./dist",                                   
+    "esModuleInterop": true,                             
+    "forceConsistentCasingInFileNames": true,            
+    "strict": true,                                      
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "baseUrl": "./src",                                 
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "@config/*": [
+        "./config/*"
+      ],
+      "@utils/*": [
+        "./utils/*"
+      ],
+      "@routes/*": [
+        "./routes/*"
+      ],
+      "@services/*": [
+        "./services/*"
+      ],
+      "@middlewares/*": [
+        "./middlewares/*"
+      ],
+      "@controllers/*": [
+        "./controllers/*"
+      ],
+      "@repositories/*": [
+        "./repositories/*"
+      ],
+      "@models/*": [
+        "./models/*"
+      ],
+      "@types/*": [
+        "./types/*"
+      ],
+      "@validators/*": [
+        "./validators/*"
+      ],
+    }
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}
