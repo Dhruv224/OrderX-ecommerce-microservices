@@ -10,40 +10,39 @@
     "strict": true,                                      
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "baseUrl": "./src",                                 
     "paths": {
       "@/*": [
-        "./*"
+        "./src/*"
       ],
       "@config/*": [
-        "./config/*"
+        "./src/config/*"
       ],
       "@utils/*": [
-        "./utils/*"
+        "./src/utils/*"
       ],
       "@routes/*": [
-        "./routes/*"
+        "./src/routes/*"
       ],
       "@services/*": [
-        "./services/*"
+        "./src/services/*"
       ],
       "@middlewares/*": [
-        "./middlewares/*"
+        "./src/middlewares/*"
       ],
       "@controllers/*": [
-        "./controllers/*"
+        "./src/controllers/*"
       ],
       "@repositories/*": [
-        "./repositories/*"
+        "./src/repositories/*"
       ],
       "@models/*": [
-        "./models/*"
+        "./src/models/*"
       ],
       "@types/*": [
-        "./types/*"
+        "./src/types/*"
       ],
       "@validators/*": [
-        "./validators/*"
+        "./src/validators/*"
       ],
     }
   },
