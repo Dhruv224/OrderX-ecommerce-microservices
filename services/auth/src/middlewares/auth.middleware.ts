@@ -1,25 +1,19 @@
 import { NextFunction, Request, Response } from "express";
-import { verifyAuthToken } from "@utils/token.js";
 import { HttpError } from "@utils/http-error.js";
+import { Role } from "@/types/role.js";
 
 export const requireAuth = (
   req: Request,
   _res: Response,
   next: NextFunction
 ) => {
-  const authHeader = req.headers.authorization;
+  const userId = req.headers["x-user-id"];
+  const userRole = req.headers["x-user-role"];
 
-  if (!authHeader?.startsWith("Bearer ")) {
+  if (!userId || !userRole) {
     return next(new HttpError("Unauthorized", 401));
   }
 
-  const token = authHeader.replace("Bearer ", "").trim();
-  const payload = verifyAuthToken(token);
-
-  if (!payload) {
-    return next(new HttpError("Unauthorized", 401));
-  }
-
-  req.user = { id: payload.sub, role: payload.role };
+  req.user = { id: userId as string, role: userRole as Role };
   return next();
 };

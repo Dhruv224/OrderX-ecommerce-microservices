@@ -18,7 +18,11 @@ export const errorHandler = (
   }
 
   const statusCode = error.statusCode ?? 500;
-  const message = statusCode === 500 ? "Internal server error" : error.message;
+  console.log({ error });
+  const message =
+    statusCode === 500
+      ? "Internal server error from auth service"
+      : error.message;
 
   return res.status(statusCode).json({
     success: false,

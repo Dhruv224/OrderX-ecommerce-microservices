@@ -6,17 +6,17 @@ type AppRouteDefinition = {
   middlewares: RequestHandler[];
 };
 
-const appRouter = Router();
+const healthCheckRouter = Router();
 
 const routes: AppRouteDefinition[] = [
   {
-    path: "/health",
+    path: "/",
     middlewares: [healthController],
   },
 ];
 
 routes.forEach(({ path, middlewares }) => {
-  appRouter.use(path, ...middlewares);
+  healthCheckRouter.use(path, ...middlewares);
 });
 
-export default appRouter;
+export default healthCheckRouter;

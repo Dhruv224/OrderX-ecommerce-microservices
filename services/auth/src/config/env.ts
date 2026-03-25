@@ -1,6 +1,8 @@
+import path from "path";
 import dotenv from "dotenv";
 import { z } from "zod";
 
+dotenv.config({ path: path.resolve(import.meta.dirname, "../../../../.env") });
 dotenv.config();
 
 const envSchema = z.object({
@@ -9,7 +11,7 @@ const envSchema = z.object({
     .enum(["development", "production", "test"])
     .default("development"),
   DATABASE_URL: z.string().min(1),
-  AUTH_TOKEN_SECRET: z.string().min(1).default("auth-dev-secret"),
+  JWT_SECRET: z.string().min(1),
 });
 
 const result = envSchema.safeParse(process.env);

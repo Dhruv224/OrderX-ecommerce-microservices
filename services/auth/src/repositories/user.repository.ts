@@ -41,6 +41,12 @@ const userRepository = {
       select: profileSelect,
     });
   },
+
+  deleteAllUsers() {
+    return prisma.user.deleteMany({
+      where: {},
+    });
+  },
 };
 
 export default userRepository;

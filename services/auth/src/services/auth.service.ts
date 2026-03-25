@@ -27,7 +27,7 @@ const authService = {
     });
 
     const token = createAuthToken({
-      sub: createdUser.id,
+      id: createdUser.id,
       role: createdUser.role,
     });
 
@@ -48,7 +48,7 @@ const authService = {
     }
 
     const token = createAuthToken({
-      sub: user.id,
+      id: user.id,
       role: user.role,
     });
 
@@ -62,6 +62,10 @@ const authService = {
     }
 
     return { user: profile };
+  },
+
+  async deleteUsers() {
+    await userRepository.deleteAllUsers();
   },
 };
 

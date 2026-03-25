@@ -1,12 +1,17 @@
 import { RequestHandler, Router } from "express";
-import { getProfile, login, register } from "@controllers/auth.controller.js";
+import {
+  deleteUsers,
+  getProfile,
+  login,
+  register,
+} from "@controllers/auth.controller.js";
 import { requireAuth } from "@middlewares/auth.middleware.js";
 import { controllerGuard } from "@middlewares/controller-guard.js";
 import { validate } from "@middlewares/validate.middleware.js";
 import { loginSchema, registerSchema } from "@validators/auth.validator.js";
 
 type AuthRouteDefinition = {
-  method: "get" | "post";
+  method: "get" | "post" | "delete";
   path: string;
   middlewares: RequestHandler[];
 };
@@ -28,6 +33,11 @@ const routes: AuthRouteDefinition[] = [
     method: "get",
     path: "/profile",
     middlewares: [requireAuth, controllerGuard(getProfile)],
+  },
+  {
+    method: "delete",
+    path: "/users",
+    middlewares: [requireAuth, controllerGuard(deleteUsers)],
   },
 ];
 

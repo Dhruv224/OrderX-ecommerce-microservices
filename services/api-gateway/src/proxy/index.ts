@@ -1,0 +1,23 @@
+import { createProxyMiddleware, Options } from "http-proxy-middleware";
+import env from "@config/env.js";
+
+const proxyOptions = (target: string): Options => ({
+  target,
+  changeOrigin: false,
+  on: {
+    error: (err, _req, res) => {
+      console.log(`[API GATEWAY] Proxy error`);
+      if ("writeHead" in res && typeof res.writeHead === "function") {
+        (res as import("http").ServerResponse)
+          .writeHead(502, { "Content-Type": "application/json" })
+          .end(
+            JSON.stringify({ success: false, message: "Service unavailable" })
+          );
+      }
+    },
+  },
+});
+
+export const authProxy = createProxyMiddleware(
+  proxyOptions(env.AUTH_SERVICE_URL)
+);

@@ -42,3 +42,16 @@ export const getProfile = async (req: Request, res: Response) => {
     data: result,
   });
 };
+
+export const deleteUsers = async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new HttpError("Unauthorized", 401);
+  }
+
+  await authService.deleteUsers();
+
+  return res.status(200).json({
+    success: true,
+    message: "Users deleted successfully",
+  });
+};
