@@ -1,5 +1,5 @@
 import userRepository from "@repositories/user.repository.js";
-import { HttpError } from "@utils/http-error.js";
+import { HttpError } from "@ecom/shared";
 import { hashPassword, verifyPassword } from "@utils/password.js";
 import { createAuthToken } from "@utils/token.js";
 import type { z } from "zod";

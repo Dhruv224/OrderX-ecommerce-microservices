@@ -1,9 +1,5 @@
-import path from "path";
-import dotenv from "dotenv";
 import { z } from "zod";
-
-dotenv.config({ path: path.resolve(import.meta.dirname, "../../../../.env") });
-dotenv.config();
+import { createEnv } from "@ecom/shared";
 
 const envSchema = z.object({
   PORT: z.coerce.number().default(3000),
@@ -16,13 +12,5 @@ const envSchema = z.object({
   ORDER_SERVICE_URL: z.string().url(),
 });
 
-const result = envSchema.safeParse(process.env);
-
-if (!result.success) {
-  console.error("[API GATEWAY] Invalid environment variables:");
-  console.error(result.error.format());
-  process.exit(1);
-}
-
-const env = result.data;
+const env = createEnv(envSchema, "API GATEWAY");
 export default env;

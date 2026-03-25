@@ -4,7 +4,7 @@ import type {
   loginSchema,
   registerSchema,
 } from "@validators/auth.validator.js";
-import { HttpError } from "@utils/http-error.js";
+import { HttpError } from "@ecom/shared";
 import type { z } from "zod";
 
 export const register = async (req: Request, res: Response) => {

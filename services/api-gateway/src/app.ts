@@ -1,5 +1,5 @@
 import express from "express";
-import { errorHandler } from "@middleware/error-handler.js";
+import { createErrorHandler, HttpError } from "@ecom/shared";
 import { verifyToken } from "@middleware/verifyToken.js";
 import healthController from "@controllers/health.controller.js";
 import { authProxy } from "@proxy/index.js";
@@ -20,11 +20,9 @@ app.use("/auth", authProxy);
 app.use(express.json());
 
 app.use((_req, _res, next) => {
-  const error = new Error("Route not found");
-  (error as Error & { statusCode?: number }).statusCode = 404;
-  next(error);
+  next(new HttpError("Route not found", 404));
 });
 
-app.use(errorHandler);
+app.use(createErrorHandler("api gateway"));
 
 export default app;

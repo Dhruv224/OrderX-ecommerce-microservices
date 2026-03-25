@@ -1,0 +1,7 @@
+{
+  "name": "ecom-microservices",
+  "private": true,
+  "workspaces": [
+    "services/*"
+  ]
+}

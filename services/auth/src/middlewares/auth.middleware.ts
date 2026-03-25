@@ -1,6 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { HttpError } from "@utils/http-error.js";
-import { Role } from "@/types/role.js";
+import { HttpError, Role } from "@ecom/shared";
 
 export const requireAuth = (
   req: Request,

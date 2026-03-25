@@ -1,7 +1,7 @@
 import express from "express";
+import { createErrorHandler, HttpError } from "@ecom/shared";
 import healthCheckRouter from "@routes/index.js";
 import authRouter from "@routes/auth.route.js";
-import { errorHandler } from "@middlewares/error-handler.js";
 
 const app = express();
 
@@ -11,11 +11,9 @@ app.use("/auth/health", healthCheckRouter);
 app.use("/auth", authRouter);
 
 app.use((_, __, next) => {
-  const error = new Error("Route not found in auth");
-  (error as Error & { statusCode?: number }).statusCode = 404;
-  next(error);
+  next(new HttpError("Route not found in auth", 404));
 });
 
-app.use(errorHandler);
+app.use(createErrorHandler("auth service"));
 
 export default app;

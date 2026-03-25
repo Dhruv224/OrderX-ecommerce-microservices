@@ -1,9 +1,5 @@
-import path from "path";
-import dotenv from "dotenv";
 import { z } from "zod";
-
-dotenv.config({ path: path.resolve(import.meta.dirname, "../../../../.env") });
-dotenv.config();
+import { createEnv } from "@ecom/shared";
 
 const envSchema = z.object({
   PORT: z.coerce.number().default(3000),
@@ -14,13 +10,5 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(1),
 });
 
-const result = envSchema.safeParse(process.env);
-
-if (!result.success) {
-  console.error("[AUTH SERVICE] Invalid environment variables:");
-  console.error(result.error.format());
-  process.exit(1);
-}
-
-const env = result.data;
+const env = createEnv(envSchema, "AUTH SERVICE");
 export default env;

@@ -5,9 +5,8 @@ import {
   login,
   register,
 } from "@controllers/auth.controller.js";
+import { controllerGuard, validate } from "@ecom/shared";
 import { requireAuth } from "@middlewares/auth.middleware.js";
-import { controllerGuard } from "@middlewares/controller-guard.js";
-import { validate } from "@middlewares/validate.middleware.js";
 import { loginSchema, registerSchema } from "@validators/auth.validator.js";
 
 type AuthRouteDefinition = {
