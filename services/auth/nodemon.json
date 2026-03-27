@@ -4,5 +4,6 @@
     ],
     "ext": ".ts,.js",
     "ignore": [],
-    "exec": "tsx watch src/index.ts"
+    "exec": "tsx watch src/index.ts",
+    "legacyWatch": true
 }

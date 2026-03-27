@@ -1,0 +1,64 @@
+name: orderx
+
+services:
+  postgres:
+    image: postgres:16
+    restart: always
+    container_name: auth-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: auth
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ecom-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  auth:
+    image: orderx-auth
+    build:
+      context: ./services/auth
+      dockerfile: Dockerfile
+    container_name: orderx-auth
+    env_file:
+      - .env
+      - services/auth/.env
+    volumes:
+      - ./services/auth/src:/app/src
+      - ./services/auth/prisma:/app/prisma
+    networks:
+      - ecom-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api-gateway:
+    image: orderx-api-gateway
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: orderx-api-gateway
+    ports:
+      - 3000:3000
+    env_file:
+      - .env
+      - services/api-gateway/.env
+    volumes:
+      - ./services/api-gateway/src:/app/src
+    networks:
+      - ecom-network
+    depends_on:
+      - auth
+
+volumes:
+  postgres_data:
+
+networks:
+  ecom-network:
