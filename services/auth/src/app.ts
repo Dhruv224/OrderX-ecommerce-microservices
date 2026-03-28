@@ -7,8 +7,8 @@ const app = express();
 
 app.use(express.json());
 
-app.use("/auth/health", healthCheckRouter);
-app.use("/auth", authRouter);
+app.use("/api/auth/health", healthCheckRouter);
+app.use("/api/auth", authRouter);
 
 app.use((_, __, next) => {
   const error = new Error("Route not found in auth");

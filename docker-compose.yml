@@ -1,6 +1,20 @@
 name: orderx
 
 services:
+  nginx:
+    image: nginx:latest
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: orderx-nginx
+    ports:
+      - 80:80
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/sites-available:/etc/nginx/sites-available
+    networks:
+      - ecom-network
+
   postgres:
     image: postgres:16
     restart: always
@@ -56,6 +70,7 @@ services:
       - ecom-network
     depends_on:
       - auth
+      - nginx
 
 volumes:
   postgres_data:

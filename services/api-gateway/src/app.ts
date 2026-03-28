@@ -11,13 +11,15 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get("/health", healthController);
-
-app.use(verifyToken);
-
-app.use("/auth", authProxy);
-
 app.use(express.json());
+
+const apiRouter = express.Router();
+
+apiRouter.get("/health", healthController);
+apiRouter.use(verifyToken);
+apiRouter.use("/auth", authProxy);
+
+app.use("/api", apiRouter);
 
 app.use((_req, _res, next) => {
   const error = new Error("Route not found");
