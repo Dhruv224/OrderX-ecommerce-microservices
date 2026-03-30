@@ -2,7 +2,7 @@ import express from "express";
 import { errorHandler } from "@middleware/error-handler.js";
 import { verifyToken } from "@middleware/verifyToken.js";
 import healthController from "@controllers/health.controller.js";
-import { authProxy } from "@proxy/index.js";
+import { authProxy, inventoryProxy } from "@proxy/index.js";
 
 const app = express();
 
@@ -18,6 +18,7 @@ const apiRouter = express.Router();
 apiRouter.get("/health", healthController);
 apiRouter.use(verifyToken);
 apiRouter.use("/auth", authProxy);
+apiRouter.use("/inventory", inventoryProxy);
 
 app.use("/api", apiRouter);
 

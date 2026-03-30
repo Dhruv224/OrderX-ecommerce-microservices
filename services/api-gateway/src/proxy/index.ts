@@ -6,7 +6,7 @@ const proxyOptions = (target: string): Options => ({
   changeOrigin: false,
   on: {
     error: (err, _req, res) => {
-      console.log(`[API GATEWAY] Proxy error`);
+      console.log(`[API GATEWAY] Proxy error`, err);
       if ("writeHead" in res && typeof res.writeHead === "function") {
         (res as import("http").ServerResponse)
           .writeHead(502, { "Content-Type": "application/json" })
@@ -20,4 +20,8 @@ const proxyOptions = (target: string): Options => ({
 
 export const authProxy = createProxyMiddleware(
   proxyOptions(env.AUTH_SERVICE_URL)
+);
+
+export const inventoryProxy = createProxyMiddleware(
+  proxyOptions(env.INVENTORY_SERVICE_URL)
 );

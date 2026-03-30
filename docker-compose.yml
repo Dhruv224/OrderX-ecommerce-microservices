@@ -1,6 +1,60 @@
 name: orderx
 
 services:
+  auth:
+    image: orderx-auth
+    build:
+      context: ./services/auth
+      dockerfile: Dockerfile
+    container_name: orderx-auth
+    env_file:
+      - .env
+      - services/auth/.env
+    volumes:
+      - ./services/auth/src:/app/src
+      - ./services/auth/prisma:/app/prisma
+    networks:
+      - ecom-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  inventory:
+    image: orderx-inventory
+    build:
+      context: ./services/inventory
+      dockerfile: Dockerfile
+    container_name: orderx-inventory
+    env_file:
+      - .env
+      - services/inventory/.env
+    volumes:
+      - ./services/inventory/src:/app/src
+    networks:
+      - ecom-network
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  api-gateway:
+    image: orderx-api-gateway
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: orderx-api-gateway
+    ports:
+      - 3000:3000
+    env_file:
+      - .env
+      - services/api-gateway/.env
+    volumes:
+      - ./services/api-gateway/src:/app/src
+    networks:
+      - ecom-network
+    depends_on:
+      - auth
+      - inventory
+
   nginx:
     image: nginx:latest
     build:
@@ -14,6 +68,8 @@ services:
       - ./nginx/sites-available:/etc/nginx/sites-available
     networks:
       - ecom-network
+    depends_on:
+      - api-gateway
 
   postgres:
     image: postgres:16
@@ -35,45 +91,29 @@ services:
       timeout: 5s
       retries: 5
 
-  auth:
-    image: orderx-auth
-    build:
-      context: ./services/auth
-      dockerfile: Dockerfile
-    container_name: orderx-auth
-    env_file:
-      - .env
-      - services/auth/.env
-    volumes:
-      - ./services/auth/src:/app/src
-      - ./services/auth/prisma:/app/prisma
-    networks:
-      - ecom-network
-    depends_on:
-      postgres:
-        condition: service_healthy
-
-  api-gateway:
-    image: orderx-api-gateway
-    build:
-      context: ./services/api-gateway
-      dockerfile: Dockerfile
-    container_name: orderx-api-gateway
+  mongodb:
+    image: mongo:7
+    container_name: orderx-mongodb
+    restart: always
     ports:
-      - 3000:3000
-    env_file:
-      - .env
-      - services/api-gateway/.env
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin
     volumes:
-      - ./services/api-gateway/src:/app/src
+      - mongo-data:/data/db
     networks:
       - ecom-network
-    depends_on:
-      - auth
-      - nginx
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ping:1})'"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
 
 volumes:
   postgres_data:
+  mongo-data:
 
 networks:
   ecom-network:
