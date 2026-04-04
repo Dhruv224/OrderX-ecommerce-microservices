@@ -1,0 +1,62 @@
+import { Request, Response } from "express";
+import type { z } from "zod";
+import productService from "@services/product.service.js";
+import {
+  createProductSchema,
+  listProductsQuerySchema,
+  productIdParamsSchema,
+  updateProductSchema,
+} from "@validators/product.validator.js";
+
+export const create = async (req: Request, res: Response) => {
+  const body = req.body as z.infer<typeof createProductSchema>;
+  const product = await productService.create(req.sellerId!, body);
+
+  return res.status(201).json({
+    success: true,
+    message: "Product created",
+    data: product,
+  });
+};
+
+export const list = async (req: Request, res: Response) => {
+  const query = req.query as unknown as z.infer<
+    typeof listProductsQuerySchema
+  >;
+  const data = await productService.list(req.sellerId!, query);
+
+  return res.status(200).json({
+    success: true,
+    data,
+  });
+};
+
+export const getById = async (req: Request, res: Response) => {
+  const { id } = req.params as z.infer<typeof productIdParamsSchema>;
+  const product = await productService.getById(req.sellerId!, id);
+
+  return res.status(200).json({ success: true, data: product });
+};
+
+export const update = async (req: Request, res: Response) => {
+  const { id } = req.params as z.infer<typeof productIdParamsSchema>;
+  const body = req.body as z.infer<typeof updateProductSchema>;
+  const product = await productService.update(req.sellerId!, id, body);
+
+  return res.status(200).json({
+    success: true,
+    message: "Product updated",
+    data: product,
+  });
+};
+
+export const remove = async (req: Request, res: Response) => {
+  const { id } = req.params as z.infer<typeof productIdParamsSchema>;
+  const deleted = await productService.remove(req.sellerId!, id);
+
+  return res.status(200).json({
+    success: true,
+    message: "Product deleted",
+    data: deleted,
+  });
+};

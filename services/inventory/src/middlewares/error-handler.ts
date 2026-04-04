@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
+import { HttpError } from "@utils/http-error.js";
 
 type ErrorWithStatusCode = Error & { statusCode?: number };
 
@@ -9,6 +10,13 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction
 ) => {
+  if (error instanceof HttpError) {
+    return res.status(error.statusCode).json({
+      success: false,
+      message: error.message,
+    });
+  }
+
   if (error instanceof ZodError) {
     const issue = error.issues[0];
     return res.status(400).json({

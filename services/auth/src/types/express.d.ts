@@ -1,8 +1,14 @@
-declare namespace Express {
-  interface Request {
-    user?: {
-      id: string;
-      role: import("./role.js").Role;
-    };
+import type { Role } from "./role.js";
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: string;
+        role: Role;
+      };
+    }
   }
 }
+
+export {};
