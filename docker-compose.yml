@@ -56,7 +56,7 @@ services:
       - inventory
 
   nginx:
-    image: nginx:latest
+    image: orderx-nginx
     build:
       context: ./nginx
       dockerfile: Dockerfile

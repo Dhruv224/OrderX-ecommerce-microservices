@@ -10,7 +10,11 @@ export const validate = <T extends z.ZodTypeAny>(
   return (req, _res, next) => {
     try {
       const parsed = schema.parse(req[source]) as z.infer<T>;
-      req[source] = parsed;
+      if (source === "body") {
+        req.body = parsed;
+      } else {
+        Object.assign(req[source], parsed);
+      }
       next();
     } catch (error) {
       next(error);

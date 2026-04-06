@@ -9,8 +9,8 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { method: "POST", path: "/auth/register" },
   { method: "POST", path: "/auth/login" },
 
-  { method: "GET", path: "/products" },
-  { method: "GET", path: "/products/" },
+  { method: "GET", path: "/inventory/products" },
+  { method: "GET", path: "/inventory/products/" },
 
   { method: "GET", path: "/health" },
 ];

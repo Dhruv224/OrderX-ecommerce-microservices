@@ -13,12 +13,11 @@ export const verifyToken = async (
   res: Response,
   next: NextFunction
 ) => {
-  if (isPublicRoute(req.method, req.path)) {
-    return next();
-  }
+  const isPublic = isPublicRoute(req.method, req.path);
 
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (isPublic) return next();
     return res
       .status(401)
       .json({ success: false, message: "No token provided" });
@@ -29,13 +28,12 @@ export const verifyToken = async (
   try {
     const payload = (await jwt.verify(token, env.JWT_SECRET)) as JwtPayload;
 
-    console.log({ payload });
-
     req.headers["x-user-id"] = payload.id;
     req.headers["x-user-role"] = payload.role;
 
     next();
   } catch {
+    if (isPublic) return next();
     return res
       .status(401)
       .json({ success: false, message: "Invalid or expired token" });

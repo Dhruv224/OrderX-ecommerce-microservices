@@ -49,6 +49,22 @@ const productRepository = {
   deleteByIdAndSeller(productId: string, sellerId: string) {
     return Product.findOneAndDelete({ _id: productId, sellerId }).lean();
   },
+
+  findPage(skip: number, limit: number) {
+    return Product.find()
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
+  },
+
+  countAll() {
+    return Product.countDocuments();
+  },
+
+  findById(productId: string) {
+    return Product.findById(productId).lean();
+  },
 };
 
 export default productRepository;

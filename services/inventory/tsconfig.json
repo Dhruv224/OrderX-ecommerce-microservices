@@ -22,7 +22,8 @@
       "@models/*": ["./src/models/*"],
       "@types/*": ["./src/types/*"],
       "@validators/*": ["./src/validators/*"],
-      "@lib/*": ["./src/lib/*"]
+      "@lib/*": ["./src/lib/*"],
+      "@clients/*": ["./src/clients/*"]
     }
   },
   "include": ["src/**/*.ts"],

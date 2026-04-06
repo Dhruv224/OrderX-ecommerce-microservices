@@ -20,9 +20,7 @@ export const create = async (req: Request, res: Response) => {
 };
 
 export const list = async (req: Request, res: Response) => {
-  const query = req.query as unknown as z.infer<
-    typeof listProductsQuerySchema
-  >;
+  const query = req.query as unknown as z.infer<typeof listProductsQuerySchema>;
   const data = await productService.list(req.sellerId!, query);
 
   return res.status(200).json({
@@ -59,4 +57,20 @@ export const remove = async (req: Request, res: Response) => {
     message: "Product deleted",
     data: deleted,
   });
+};
+
+export const listPublic = async (req: Request, res: Response) => {
+  const query = req.query as unknown as z.infer<typeof listProductsQuerySchema>;
+  const data = await productService.listPublic(query);
+
+  console.log({ data: JSON.stringify(data, null, 2) });
+
+  return res.status(200).json({ success: true, data });
+};
+
+export const getPublicById = async (req: Request, res: Response) => {
+  const { id } = req.params as z.infer<typeof productIdParamsSchema>;
+  const product = await productService.getPublicById(id);
+
+  return res.status(200).json({ success: true, data: product });
 };

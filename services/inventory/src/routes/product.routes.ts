@@ -12,28 +12,41 @@ import {
 
 const router = Router();
 
-router.use(requireSeller);
-
-router.post(
-  "/",
-  validate(createProductSchema),
-  controllerGuard(productController.create)
-);
+// ── Public routes (no auth required) ──
 
 router.get(
   "/",
   validate(listProductsQuerySchema, "query"),
+  controllerGuard(productController.listPublic)
+);
+
+// ── Seller-only routes ──
+// "mine" must be defined BEFORE "/:id" so Express doesn't match it as a param
+
+router.get(
+  "/mine",
+  requireSeller,
+  validate(listProductsQuerySchema, "query"),
   controllerGuard(productController.list)
 );
 
+// Public single product (after /mine, before seller write routes)
 router.get(
   "/:id",
   validate(productIdParamsSchema, "params"),
-  controllerGuard(productController.getById)
+  controllerGuard(productController.getPublicById)
+);
+
+router.post(
+  "/",
+  requireSeller,
+  validate(createProductSchema),
+  controllerGuard(productController.create)
 );
 
 router.patch(
   "/:id",
+  requireSeller,
   validate(productIdParamsSchema, "params"),
   validate(updateProductSchema),
   controllerGuard(productController.update)
@@ -41,6 +54,7 @@ router.patch(
 
 router.delete(
   "/:id",
+  requireSeller,
   validate(productIdParamsSchema, "params"),
   controllerGuard(productController.remove)
 );

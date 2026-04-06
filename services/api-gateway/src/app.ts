@@ -6,16 +6,20 @@ import { authProxy, inventoryProxy } from "@proxy/index.js";
 
 const app = express();
 
-app.use((req, res, next) => {
-  console.log(req.method, req.url);
+app.use((req, _res, next) => {
+  console.log("[API GATEWAY] Request received", req.method, req.url);
   next();
 });
 
-app.use(express.json());
-
 const apiRouter = express.Router();
 
-apiRouter.get("/health", healthController);
+apiRouter.get("/health", express.json(), healthController);
+
+// Block internal service-to-service routes from external access
+apiRouter.use("/auth/internal", (_req, res) => {
+  res.status(403).json({ success: false, message: "Forbidden" });
+});
+
 apiRouter.use(verifyToken);
 apiRouter.use("/auth", authProxy);
 apiRouter.use("/inventory", inventoryProxy);
