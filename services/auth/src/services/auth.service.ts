@@ -13,7 +13,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 const authService = {
   async register(input: RegisterInput) {
-    const { email, pass, role } = input;
+    const { email, pass, name, role } = input;
 
     const existingUser = await userRepository.findByEmail(email);
     if (existingUser) {
@@ -23,6 +23,7 @@ const authService = {
     const createdUser = await userRepository.create({
       email,
       password: await hashPassword(pass),
+      name,
       role,
     });
 

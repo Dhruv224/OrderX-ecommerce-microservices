@@ -4,21 +4,26 @@ import { Role } from "@/generated/prisma/enums.js";
 export type UserProfile = {
   id: string;
   email: string;
+  name: string | null;
   role: Role;
   createdAt: Date;
+  updatedAt: Date;
 };
 
 type CreateUserInput = {
   email: string;
   password: string;
+  name?: string;
   role?: Role;
 };
 
 const profileSelect = {
   id: true,
   email: true,
+  name: true,
   role: true,
   createdAt: true,
+  updatedAt: true,
 } as const;
 
 const userRepository = {

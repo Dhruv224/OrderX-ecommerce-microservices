@@ -8,12 +8,15 @@ export const getUsersByIds = async (req: Request, res: Response) => {
 
   const users = await userRepository.findProfilesByIds(ids);
 
-  const map: Record<string, { id: string; email: string; createdAt: Date }> =
-    {};
+  const map: Record<
+    string,
+    { id: string; email: string; name: string | null; createdAt: Date }
+  > = {};
   for (const user of users) {
     map[user.id] = {
       id: user.id,
       email: user.email,
+      name: user.name,
       createdAt: user.createdAt,
     };
   }
