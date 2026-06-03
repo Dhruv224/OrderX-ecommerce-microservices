@@ -59,6 +59,12 @@ const userRepository = {
       select: profileSelect,
     });
   },
+
+  findAllUsers() {
+    return prisma.user.findMany({
+      select: profileSelect,
+    });
+  },
 };
 
 export default userRepository;

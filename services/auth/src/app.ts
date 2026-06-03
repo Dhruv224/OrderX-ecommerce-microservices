@@ -1,7 +1,5 @@
 import express from "express";
-import healthCheckRouter from "@routes/index.js";
-import authRouter from "@routes/auth.route.js";
-import internalRouter from "@routes/internal.route.js";
+import router from "@routes/index.js";
 import { errorHandler } from "@middlewares/error-handler.js";
 
 const app = express();
@@ -13,9 +11,7 @@ app.use((req, _res, next) => {
   next();
 });
 
-app.use("/api/auth/health", healthCheckRouter);
-app.use("/api/auth", authRouter);
-app.use("/api/auth/internal", internalRouter);
+app.use("/api/auth", router);
 
 app.use((_, __, next) => {
   const error = new Error("Route not found in auth");

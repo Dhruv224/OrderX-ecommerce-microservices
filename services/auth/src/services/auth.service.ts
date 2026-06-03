@@ -68,6 +68,11 @@ const authService = {
   async deleteUsers() {
     await userRepository.deleteAllUsers();
   },
+
+  async getAllUsers() {
+    const users = await userRepository.findAllUsers();
+    return { users };
+  },
 };
 
 export default authService;

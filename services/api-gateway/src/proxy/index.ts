@@ -25,3 +25,7 @@ export const authProxy = createProxyMiddleware(
 export const inventoryProxy = createProxyMiddleware(
   proxyOptions(env.INVENTORY_SERVICE_URL)
 );
+
+export const cartProxy = createProxyMiddleware(
+  proxyOptions(env.CART_SERVICE_URL)
+);

@@ -1,22 +1,8 @@
-import { RequestHandler, Router } from "express";
-import healthController from "@controllers/health.controller.js";
+import { Router } from "express";
+import productRouter from "./product.routes.js";
 
-type AppRouteDefinition = {
-  path: string;
-  middlewares: RequestHandler[];
-};
+const router = Router();
 
-const healthCheckRouter = Router();
+router.use("/", productRouter);
 
-const routes: AppRouteDefinition[] = [
-  {
-    path: "/",
-    middlewares: [healthController],
-  },
-];
-
-routes.forEach(({ path, middlewares }) => {
-  healthCheckRouter.use(path, ...middlewares);
-});
-
-export default healthCheckRouter;
+export default router;

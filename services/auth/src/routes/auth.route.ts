@@ -4,7 +4,9 @@ import {
   getProfile,
   login,
   register,
+  getAllUsers,
 } from "@controllers/auth.controller.js";
+import healthController from "@controllers/health.controller.js";
 import { requireAuth } from "@middlewares/auth.middleware.js";
 import { controllerGuard } from "@middlewares/controller-guard.js";
 import { validate } from "@middlewares/validate.middleware.js";
@@ -20,6 +22,11 @@ const authRouter = Router();
 
 const routes: AuthRouteDefinition[] = [
   {
+    method: "get",
+    path: "/health",
+    middlewares: [controllerGuard(healthController)],
+  },
+  {
     method: "post",
     path: "/register",
     middlewares: [validate(registerSchema), controllerGuard(register)],
@@ -33,6 +40,11 @@ const routes: AuthRouteDefinition[] = [
     method: "get",
     path: "/profile",
     middlewares: [requireAuth, controllerGuard(getProfile)],
+  },
+  {
+    method: "get",
+    path: "/users",
+    middlewares: [requireAuth, controllerGuard(getAllUsers)],
   },
   {
     method: "delete",

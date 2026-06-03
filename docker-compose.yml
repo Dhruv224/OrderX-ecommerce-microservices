@@ -36,6 +36,43 @@ services:
       mongodb:
         condition: service_healthy
 
+  cart:
+    image: orderx-cart
+    build:
+      context: ./services/cart
+      dockerfile: Dockerfile
+    container_name: orderx-cart
+    env_file:
+      - .env
+      - services/cart/.env
+    volumes:
+      - ./services/cart/src:/app/src
+    networks:
+      - ecom-network
+    depends_on:
+      cart-postgres:
+        condition: service_healthy
+
+  cart-studio:
+    image: orderx-cart-studio
+    build:
+      context: ./services/cart
+      dockerfile: Dockerfile
+    container_name: orderx-cart-studio
+    command: npx drizzle-kit studio --port 4983 --host 0.0.0.0
+    ports:
+      - "4983:4983"
+    env_file:
+      - .env
+      - services/cart/.env
+    volumes:
+      - ./services/cart/src:/app/src
+    networks:
+      - ecom-network
+    depends_on:
+      cart-postgres:
+        condition: service_healthy
+
   api-gateway:
     image: orderx-api-gateway
     build:
@@ -54,6 +91,7 @@ services:
     depends_on:
       - auth
       - inventory
+      - cart
 
   nginx:
     image: orderx-nginx
@@ -86,7 +124,27 @@ services:
     networks:
       - ecom-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d auth"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d auth" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  cart-postgres:
+    image: postgres:16
+    restart: always
+    container_name: cart-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: cart
+    ports:
+      - "5433:5432"
+    volumes:
+      - cart_postgres_data:/var/lib/postgresql/data
+    networks:
+      - ecom-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d cart" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -105,7 +163,7 @@ services:
     networks:
       - ecom-network
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ping:1})'"]
+      test: [ "CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ping:1})'" ]
       interval: 10s
       timeout: 10s
       retries: 5
@@ -145,6 +203,7 @@ services:
 
 volumes:
   postgres_data:
+  cart_postgres_data:
   mongo-data:
 
 networks:

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as productController from "@controllers/product.controller.js";
+import healthController from "@controllers/health.controller.js";
 import { controllerGuard } from "@middlewares/controller-guard.js";
 import { requireSeller } from "@middlewares/require-seller.middleware.js";
 import { validate } from "@middlewares/validate.middleware.js";
@@ -12,10 +13,16 @@ import {
 
 const router = Router();
 
+// ── Health check ──
+router.get(
+  "/health",
+  controllerGuard(healthController)
+);
+
 // ── Public routes (no auth required) ──
 
 router.get(
-  "/",
+  "/products",
   validate(listProductsQuerySchema, "query"),
   controllerGuard(productController.listPublic)
 );
@@ -24,7 +31,7 @@ router.get(
 // "mine" must be defined BEFORE "/:id" so Express doesn't match it as a param
 
 router.get(
-  "/mine",
+  "/products/mine",
   requireSeller,
   validate(listProductsQuerySchema, "query"),
   controllerGuard(productController.list)
@@ -32,20 +39,20 @@ router.get(
 
 // Public single product (after /mine, before seller write routes)
 router.get(
-  "/:id",
+  "/products/:id",
   validate(productIdParamsSchema, "params"),
   controllerGuard(productController.getPublicById)
 );
 
 router.post(
-  "/",
+  "/products",
   requireSeller,
   validate(createProductSchema),
   controllerGuard(productController.create)
 );
 
 router.patch(
-  "/:id",
+  "/products/:id",
   requireSeller,
   validate(productIdParamsSchema, "params"),
   validate(updateProductSchema),
@@ -53,7 +60,7 @@ router.patch(
 );
 
 router.delete(
-  "/:id",
+  "/products/:id",
   requireSeller,
   validate(productIdParamsSchema, "params"),
   controllerGuard(productController.remove)

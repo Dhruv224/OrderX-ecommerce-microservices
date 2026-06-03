@@ -14,6 +14,7 @@ const envSchema = z.object({
   AUTH_SERVICE_URL: z.string().url(),
   INVENTORY_SERVICE_URL: z.string().url(),
   ORDER_SERVICE_URL: z.string().url(),
+  CART_SERVICE_URL: z.string().url(),
 });
 
 const result = envSchema.safeParse(process.env);

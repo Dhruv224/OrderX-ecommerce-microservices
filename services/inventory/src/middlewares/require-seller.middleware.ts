@@ -1,22 +1,26 @@
-import { RequestHandler } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { HttpError } from "@utils/http-error.js";
+import { Role } from "@/types/role.js";
 
-const SELLER_ROLE = "SELLER";
+const SELLER_ROLE = Role.SELLER;
 
-export const requireSeller: RequestHandler = (req, _res, next) => {
+export const requireSeller = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+) => {
   const userId = req.headers["x-user-id"];
-  const role = req.headers["x-user-role"];
+  const userRole = req.headers["x-user-role"];
 
-  if (!userId || typeof userId !== "string") {
-    next(new HttpError("Unauthorized", 401));
-    return;
+  if (!userId || !userRole) {
+    return next(new HttpError("Unauthorized", 401));
   }
 
-  if (role !== SELLER_ROLE) {
-    next(new HttpError("Only sellers can manage products", 403));
-    return;
+  if (userRole !== SELLER_ROLE) {
+    return next(new HttpError("Forbidden: Only sellers can manage products", 403));
   }
 
-  req.sellerId = userId;
-  next();
+  req.user = { id: userId as string, role: userRole as Role };
+  req.sellerId = userId as string;
+  return next();
 };
