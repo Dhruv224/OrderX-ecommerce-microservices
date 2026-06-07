@@ -93,6 +93,10 @@ const productService = {
 
     return { ...product, seller: sellers[product.sellerId] ?? null };
   },
+
+  async getByIds(productIds: string[]) {
+    return productRepository.findByIds(productIds);
+  },
 };
 
 export default productService;

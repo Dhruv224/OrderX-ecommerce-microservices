@@ -1,21 +1,14 @@
-import http, { Server } from "http";
-import app from "@/app.js";
-import env from "@config/env.js";
 import { connectDb, disconnectDb } from "@lib/db.js";
-
-let server: Server;
-const PORT = env.PORT;
+import { startGrpcServer, stopGrpcServer } from "./grpc-server.js";
+import { startHttpServer, stopHttpServer } from "./http-server.js";
 
 const startServer = async (): Promise<void> => {
   try {
     await connectDb();
     console.log("[INVENTORY SERVICE] Connected to MongoDB");
 
-    server = http.createServer(app);
-
-    server.listen(PORT, () => {
-      console.log(`[INVENTORY SERVICE] is running on port ${PORT}`);
-    });
+    await startGrpcServer();
+    await startHttpServer();
   } catch (error) {
     console.log(`[INVENTORY SERVICE] Error starting server: ${error}`);
     process.exit(1);
@@ -23,16 +16,26 @@ const startServer = async (): Promise<void> => {
 };
 
 const exitHandler = async () => {
-  if (!server) {
-    await disconnectDb().catch(() => undefined);
-    process.exit(1);
+  try {
+    await stopGrpcServer();
+  } catch (error) {
+    console.error("[INVENTORY SERVICE] Error stopping gRPC server:", error);
   }
 
-  server.close(async () => {
-    await disconnectDb().catch(() => undefined);
-    console.log("[INVENTORY SERVICE] closed");
-    process.exit(1);
-  });
+  try {
+    await stopHttpServer();
+  } catch (error) {
+    console.error("[INVENTORY SERVICE] Error stopping HTTP server:", error);
+  }
+
+  try {
+    await disconnectDb();
+    console.log("[INVENTORY SERVICE] Disconnected from MongoDB");
+  } catch (error) {
+    // Ignore error
+  }
+
+  process.exit(1);
 };
 
 const shutdownHandler = (signal: string) => {
@@ -51,3 +54,4 @@ process.on("SIGTERM", () => shutdownHandler("SIGTERM"));
 process.on("SIGINT", () => shutdownHandler("SIGINT"));
 
 await startServer();
+

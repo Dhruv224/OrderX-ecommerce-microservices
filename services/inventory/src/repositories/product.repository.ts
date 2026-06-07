@@ -65,6 +65,10 @@ const productRepository = {
   findById(productId: string) {
     return Product.findById(productId).lean();
   },
+
+  findByIds(productIds: string[]) {
+    return Product.find({ _id: { $in: productIds } }).lean();
+  },
 };
 
 export default productRepository;

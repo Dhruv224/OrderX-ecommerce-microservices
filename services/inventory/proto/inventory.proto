@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package inventory;
+
+import "google/protobuf/struct.proto";
+
+service InventoryService {
+  rpc GetProducts (ProductsRequest) returns (ProductsResponse);
+}
+
+message ProductsRequest {
+  // Array of product IDs
+  repeated string productIds = 1; 
+}
+
+message ProductsResponse {
+  // Array of product details
+  repeated ProductResponse products = 1;
+}
+
+message ProductResponse {
+  string productId = 1;
+  
+  // All other fields (name, price, stock, sellerId, metadata, etc.) are wrapped in details Struct
+  google.protobuf.Struct details = 2; 
+}

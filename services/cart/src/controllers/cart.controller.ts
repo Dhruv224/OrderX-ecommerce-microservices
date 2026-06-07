@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import cartService from "@services/cart.service.js";
 
 export const addItem = async (req: Request, res: Response) => {
-  const { productId, quantity, sellerId } = req.body;
+  const { productId, quantity } = req.body;
   const userId = req.user?.id;
 
   if (!userId) {
@@ -17,7 +17,6 @@ export const addItem = async (req: Request, res: Response) => {
       userId,
       productId,
       quantity,
-      sellerId,
     });
 
     return res.status(201).json({

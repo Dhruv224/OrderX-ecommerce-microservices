@@ -9,9 +9,6 @@ export const addItemSchema = z.object({
     .number()
     .int("quantity must be an integer")
     .min(1, "quantity must be at least 1"),
-  sellerId: z
-    .string()
-    .min(1, "sellerId is required"),
 });
 
 export const updateItemSchema = z.object({

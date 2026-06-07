@@ -17,9 +17,18 @@ const cartRepository = {
       .where(eq(cartItems.userId, userId));
   },
 
+  async findItem(userId: string, productId: string) {
+    const results = await db
+      .select()
+      .from(cartItems)
+      .where(and(eq(cartItems.userId, userId), eq(cartItems.productId, productId)))
+      .limit(1);
+    return results[0] || null;
+  },
+
   async upsertItem(input: CreateCartItemInput) {
     const { userId, productId, quantity, sellerId } = input;
-    
+
     return db
       .insert(cartItems)
       .values({
