@@ -53,6 +53,43 @@ services:
       cart-postgres:
         condition: service_healthy
 
+  order:
+    image: orderx-order
+    build:
+      context: ./services/order
+      dockerfile: Dockerfile
+    container_name: orderx-order
+    env_file:
+      - .env
+      - services/order/.env
+    volumes:
+      - ./services/order/src:/app/src
+    networks:
+      - ecom-network
+    depends_on:
+      order-postgres:
+        condition: service_healthy
+
+  order-studio:
+    image: orderx-order-studio
+    build:
+      context: ./services/order
+      dockerfile: Dockerfile
+    container_name: orderx-order-studio
+    command: npx drizzle-kit studio --port 4984 --host 0.0.0.0
+    ports:
+      - "4984:4984"
+    env_file:
+      - .env
+      - services/order/.env
+    volumes:
+      - ./services/order/src:/app/src
+    networks:
+      - ecom-network
+    depends_on:
+      order-postgres:
+        condition: service_healthy
+
   cart-studio:
     image: orderx-cart-studio
     build:
@@ -92,6 +129,7 @@ services:
       - auth
       - inventory
       - cart
+      - order
 
   nginx:
     image: orderx-nginx
@@ -145,6 +183,26 @@ services:
       - ecom-network
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U postgres -d cart" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  order-postgres:
+    image: postgres:16
+    restart: always
+    container_name: order-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: order
+    ports:
+      - "5434:5432"
+    volumes:
+      - order_postgres_data:/var/lib/postgresql/data
+    networks:
+      - ecom-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d order" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -204,6 +262,7 @@ services:
 volumes:
   postgres_data:
   cart_postgres_data:
+  order_postgres_data:
   mongo-data:
 
 networks:
