@@ -12,6 +12,7 @@ const envSchema = z.object({
     .default("development"),
   DATABASE_URL: z.string().min(1),
   INVENTORY_GRPC_URL: z.string().min(1),
+  CART_GRPC_URL: z.string().min(1),
   INTERNAL_API_KEY: z.string().min(1),
   JWT_SECRET: z.string().min(1),
 });

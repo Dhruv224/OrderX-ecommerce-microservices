@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package inventory;
+
+import "google/protobuf/struct.proto";
+
+service InventoryService {
+  rpc GetProducts (ProductsRequest) returns (ProductsResponse);
+}
+
+message ProductsRequest {
+  repeated string productIds = 1; 
+}
+
+message ProductsResponse {
+  repeated ProductResponse products = 1;
+}
+
+message ProductResponse {
+  string productId = 1;
+  google.protobuf.Struct details = 2; 
+}

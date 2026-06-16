@@ -1,8 +1,10 @@
 import { startHttpServer, stopHttpServer } from "./http-server.js";
+import { startGrpcServer, stopGrpcServer } from "./grpc-server.js";
 
 const startServer = async (): Promise<void> => {
   try {
     await startHttpServer();
+    await startGrpcServer();
   } catch (error) {
     console.log(`[CART SERVICE] Error starting server: ${error}`);
     process.exit(1);
@@ -10,6 +12,12 @@ const startServer = async (): Promise<void> => {
 };
 
 const exitHandler = async () => {
+  try {
+    await stopGrpcServer();
+  } catch (error) {
+    console.error("[CART SERVICE] Error stopping gRPC server:", error);
+  }
+
   try {
     await stopHttpServer();
   } catch (error) {

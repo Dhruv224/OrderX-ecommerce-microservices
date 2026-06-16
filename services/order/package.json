@@ -4,7 +4,8 @@
   "main": "index.js",
   "scripts": {
     "dev": "nodemon",
-    "build": "rimraf dist && tsc && tsc-alias",
+    "proto:generate": "proto-loader-gen-types --longs=String --enums=String --defaults --oneofs --grpcLib=@grpc/grpc-js --outDir=src/generated/proto/ proto/inventory.proto proto/cart.proto",
+    "build": "npm run proto:generate && rimraf dist && tsc && tsc-alias",
     "start": "node dist/index.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

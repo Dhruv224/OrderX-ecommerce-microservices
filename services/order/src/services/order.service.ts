@@ -1,41 +1,101 @@
 import orderRepository from "@repositories/order.repository.js";
 import { HttpError } from "@utils/http-error.js";
 import { OrderStatus, OrderItemStatus } from "@/types/status.js";
-
-export interface CheckoutInputItem {
-  productId: string;
-  quantity: number;
-  price: number;
-  sellerId: string;
-}
+import { getCart } from "./cart.service.js";
+import { getProducts } from "./inventory.service.js";
+import { struct } from "pb-util";
 
 const orderService = {
-  async checkout(userId: string, items: CheckoutInputItem[]) {
-    if (items.length === 0) {
-      throw new HttpError("Cannot checkout an empty order", 400);
+  async checkout(userId: string) {
+    // 1. Fetch current cart items from Cart microservice via gRPC
+    const cartItems = await getCart(userId);
+    if (!cartItems || cartItems.length === 0) {
+      throw new HttpError("Cannot checkout an empty cart", 400);
     }
 
-    // 1. Calculate total price
+    // 2. Fetch latest product details from Inventory microservice via gRPC
+    const productIds = cartItems
+      .map((item) => item.productId)
+      .filter((id): id is string => typeof id === "string");
+
+    const products = await getProducts(productIds);
+    const productMap = new Map<string, typeof products[number]>();
+    for (const p of products) {
+      if (p.productId) {
+        productMap.set(p.productId, p);
+      }
+    }
+
+    const orderItemsData = [];
     let totalPrice = 0;
-    for (const item of items) {
-      totalPrice += item.price * item.quantity;
+
+    // 3. Validate pricing and stock status
+    for (const item of cartItems) {
+      if (!item.productId) {
+        throw new HttpError("Invalid cart item: missing product ID", 400);
+      }
+      const productId = item.productId;
+
+      const product = productMap.get(productId);
+      if (!product) {
+        throw new HttpError(`Product ${productId} no longer exists in inventory`, 404);
+      }
+
+      // Decode details Struct
+      const details = struct.decode(product.details as any) as {
+        price?: number;
+        stock?: number;
+        sellerId?: string;
+        title?: string;
+      };
+
+      const price = typeof details.price === "number" ? details.price : 0;
+      const stock = typeof details.stock === "number" ? details.stock : 0;
+      const sellerId = details.sellerId || item.sellerId;
+      const title = details.title || "";
+
+      if (!sellerId) {
+        throw new HttpError(`Missing seller details for product ${title}`, 400);
+      }
+
+      const quantity = typeof item.quantity === "number" ? item.quantity : 0;
+      if (quantity <= 0) {
+        throw new HttpError(`Invalid quantity for product ${title}`, 400);
+      }
+
+      if (stock < quantity) {
+        throw new HttpError(
+          `Insufficient stock for ${title}. Available: ${stock}, Requested: ${quantity}`,
+          400
+        );
+      }
+
+      totalPrice += price * quantity;
+
+      orderItemsData.push({
+        productId,
+        quantity,
+        price: price.toFixed(2),
+        sellerId,
+        status: OrderItemStatus.PENDING,
+      });
     }
 
-    // 2. Create Order record in PENDING state
+    // 4. Save Order record in PENDING state
     const order = await orderRepository.createOrder({
       userId,
       totalPrice: totalPrice.toFixed(2),
       status: OrderStatus.PENDING,
     });
 
-    // 3. Create Order Items records
-    const orderItemInputs = items.map((item) => ({
+    if (!order || !order.id) {
+      throw new HttpError("Failed to create order in database", 500);
+    }
+
+    // 5. Save Order Items records
+    const orderItemInputs = orderItemsData.map((item) => ({
+      ...item,
       orderId: order.id,
-      productId: item.productId,
-      quantity: item.quantity,
-      price: item.price.toFixed(2),
-      sellerId: item.sellerId,
-      status: OrderItemStatus.PENDING,
     }));
 
     const savedItems = await orderRepository.createOrderItems(orderItemInputs);
@@ -86,9 +146,9 @@ const orderService = {
 
     // Dynamic aggregation: Check if all items in this order are updated to update parent order status
     const allItems = await orderRepository.findOrderItemsByOrderId(item.orderId);
-    
+
     const statuses = allItems.map((i) => i.status);
-    
+
     let orderStatus = OrderStatus.PROCESSING;
     if (statuses.every((s) => s === OrderItemStatus.DELIVERED)) {
       orderStatus = OrderStatus.DELIVERED;

@@ -2,8 +2,6 @@ import { Request, Response } from "express";
 import orderService from "@services/order.service.js";
 
 export const checkout = async (req: Request, res: Response) => {
-  const { items } = req.body;
-
   if (!req.user?.id) {
     return res.status(401).json({
       success: false,
@@ -11,7 +9,7 @@ export const checkout = async (req: Request, res: Response) => {
     });
   }
 
-  const order = await orderService.checkout(req.user.id, items || []);
+  const order = await orderService.checkout(req.user.id);
 
   return res.status(201).json({
     success: true,

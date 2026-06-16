@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package cart;
+
+service CartService {
+  rpc GetCart (CartRequest) returns (CartResponse);
+}
+
+message CartRequest {
+  string userId = 1;
+}
+
+message CartResponse {
+  string userId = 1;
+  repeated CartItem items = 2;
+}
+
+message CartItem {
+  int32 id = 1;
+  string productId = 2;
+  int32 quantity = 3;
+  string sellerId = 4;
+}
