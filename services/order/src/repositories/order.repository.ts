@@ -10,7 +10,7 @@ export type CreateOrderInput = {
 };
 
 export type CreateOrderItemInput = {
-  orderId: number;
+  orderId: string;
   productId: string;
   quantity: number;
   price: string;
@@ -38,7 +38,7 @@ const orderRepository = {
       .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
       .where(eq(orders.userId, userId));
 
-    const orderMap = new Map<number, any>();
+    const orderMap = new Map<string, any>();
     for (const row of rows) {
       const orderId = row.order.id;
       if (!orderMap.has(orderId)) {
@@ -54,7 +54,7 @@ const orderRepository = {
     return Array.from(orderMap.values());
   },
 
-  async findOrderById(orderId: number) {
+  async findOrderById(orderId: string) {
     const rows = await db
       .select({
         order: orders,
@@ -80,11 +80,11 @@ const orderRepository = {
     return order;
   },
 
-  async findOrderItemsByOrderId(orderId: number) {
+  async findOrderItemsByOrderId(orderId: string) {
     return db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
   },
 
-  async findOrderItemById(itemId: number) {
+  async findOrderItemById(itemId: string) {
     const results = await db.select().from(orderItems).where(eq(orderItems.id, itemId)).limit(1);
     return results[0] || null;
   },
@@ -93,7 +93,7 @@ const orderRepository = {
     return db.select().from(orderItems).where(eq(orderItems.sellerId, sellerId));
   },
 
-  async updateOrderItemStatus(itemId: number, status: OrderItemStatus) {
+  async updateOrderItemStatus(itemId: string, status: OrderItemStatus) {
     return db
       .update(orderItems)
       .set({ status })
@@ -101,7 +101,7 @@ const orderRepository = {
       .returning();
   },
 
-  async updateOrderStatus(orderId: number, status: OrderStatus) {
+  async updateOrderStatus(orderId: string, status: OrderStatus) {
     return db
       .update(orders)
       .set({ status, updatedAt: new Date() })

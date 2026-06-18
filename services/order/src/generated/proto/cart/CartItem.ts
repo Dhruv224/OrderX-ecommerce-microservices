@@ -2,14 +2,14 @@
 
 
 export interface CartItem {
-  'id'?: (number);
+  'id'?: (string);
   'productId'?: (string);
   'quantity'?: (number);
   'sellerId'?: (string);
 }
 
 export interface CartItem__Output {
-  'id': (number);
+  'id': (string);
   'productId': (string);
   'quantity': (number);
   'sellerId': (string);

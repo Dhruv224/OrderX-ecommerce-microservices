@@ -15,6 +15,13 @@
       "when": 1780379911185,
       "tag": "0001_woozy_manta",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1781246074472,
+      "tag": "0002_even_valkyrie",
+      "breakpoints": true
     }
   ]
 }

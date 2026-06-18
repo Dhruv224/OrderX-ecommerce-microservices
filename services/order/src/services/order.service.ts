@@ -110,7 +110,7 @@ const orderService = {
     return orderRepository.findOrdersByUserId(userId);
   },
 
-  async getOrderById(orderId: number, userId: string) {
+  async getOrderById(orderId: string, userId: string) {
     const order = await orderRepository.findOrderById(orderId);
     if (!order) {
       throw new HttpError("Order not found", 404);
@@ -127,7 +127,7 @@ const orderService = {
     return orderRepository.findOrderItemsBySellerId(sellerId);
   },
 
-  async updateShipmentStatus(itemId: number, sellerId: string, status: string) {
+  async updateShipmentStatus(itemId: string, sellerId: string, status: string) {
     if (status !== OrderItemStatus.SHIPPED && status !== OrderItemStatus.DELIVERED) {
       throw new HttpError("Invalid status. Must be SHIPPED or DELIVERED", 400);
     }

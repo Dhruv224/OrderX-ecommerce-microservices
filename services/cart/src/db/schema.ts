@@ -1,9 +1,9 @@
-import { pgTable, serial, varchar, integer, decimal, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, integer, decimal, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const cartItems = pgTable(
   "cart",
   {
-    id: serial("id").primaryKey(),
+    id: uuid("id").defaultRandom().primaryKey(),
     userId: varchar("user_id", { length: 255 }).notNull(),
     productId: varchar("product_id", { length: 255 }).notNull(),
     quantity: integer("quantity").notNull().default(1),

@@ -1,7 +1,7 @@
 import { CartItem } from "../../generated/proto/cart/CartItem.js";
 
 interface DbCartItem {
-  id: number;
+  id: string;
   userId: string;
   productId: string;
   quantity: number;

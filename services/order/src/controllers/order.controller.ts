@@ -44,13 +44,7 @@ export const getById = async (req: Request, res: Response) => {
     });
   }
 
-  const orderId = parseInt(id, 10);
-  if (isNaN(orderId)) {
-    return res.status(400).json({
-      success: false,
-      message: "Invalid order ID format",
-    });
-  }
+  const orderId = id;
 
   const order = await orderService.getOrderById(orderId, req.user.id);
 
@@ -87,13 +81,7 @@ export const shipItem = async (req: Request, res: Response) => {
     });
   }
 
-  const id = parseInt(itemId, 10);
-  if (isNaN(id)) {
-    return res.status(400).json({
-      success: false,
-      message: "Invalid item ID format",
-    });
-  }
+  const id = itemId;
 
   if (typeof status !== "string") {
     return res.status(400).json({
