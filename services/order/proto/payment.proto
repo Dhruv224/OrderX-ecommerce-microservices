@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package payment;
+
+service PaymentService {
+  rpc CreatePaymentIntent (PaymentIntentRequest) returns (PaymentIntentResponse);
+}
+
+message PaymentIntentRequest {
+  string orderId = 1;
+  string userId = 2;
+  double amount = 3;
+  string currency = 4;
+}
+
+message PaymentIntentResponse {
+  string clientSecret = 1;
+}

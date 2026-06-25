@@ -33,3 +33,8 @@ export const cartProxy = createProxyMiddleware(
 export const orderProxy = createProxyMiddleware(
   proxyOptions(env.ORDER_SERVICE_URL)
 );
+
+export const paymentProxy = createProxyMiddleware(
+  proxyOptions(env.PAYMENT_SERVICE_URL)
+);
+

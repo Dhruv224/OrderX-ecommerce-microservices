@@ -70,6 +70,20 @@ services:
       order-postgres:
         condition: service_healthy
 
+  payment:
+    image: orderx-payment
+    build:
+      context: ./services/payment
+      dockerfile: Dockerfile
+    container_name: orderx-payment
+    env_file:
+      - .env
+      - services/payment/.env
+    volumes:
+      - ./services/payment/src:/app/src
+    networks:
+      - ecom-network
+
   order-studio:
     image: orderx-order-studio
     build:
@@ -130,6 +144,7 @@ services:
       - inventory
       - cart
       - order
+      - payment
 
   nginx:
     image: orderx-nginx
