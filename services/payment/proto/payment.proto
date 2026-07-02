@@ -3,16 +3,23 @@ syntax = "proto3";
 package payment;
 
 service PaymentService {
-  rpc CreatePaymentIntent (PaymentIntentRequest) returns (PaymentIntentResponse);
+  rpc CreateCheckoutSession (CheckoutSessionRequest) returns (CheckoutSessionResponse);
 }
 
-message PaymentIntentRequest {
+message LineItem {
+  string name = 1;
+  int32 quantity = 2;
+  double price = 3;
+}
+
+message CheckoutSessionRequest {
   string orderId = 1;
   string userId = 2;
   double amount = 3;
   string currency = 4;
+  repeated LineItem lineItems = 5;
 }
 
-message PaymentIntentResponse {
-  string clientSecret = 1;
+message CheckoutSessionResponse {
+  string checkoutUrl = 1;
 }

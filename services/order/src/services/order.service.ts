@@ -4,6 +4,7 @@ import { OrderStatus, OrderItemStatus } from "@/types/status.js";
 import { getCart } from "./cart.service.js";
 import { getProducts } from "./inventory.service.js";
 import { struct } from "pb-util";
+import { createCheckoutSessionUrl } from "./payment.service.js";
 
 const orderService = {
   async checkout(userId: string) {
@@ -100,9 +101,39 @@ const orderService = {
 
     const savedItems = await orderRepository.createOrderItems(orderItemInputs);
 
+    const grpcLineItems = [];
+    for (const item of cartItems) {
+      if (item.productId) {
+        const product = productMap.get(item.productId);
+        if (product) {
+          const details = struct.decode(product.details as any) as { title?: string; price?: number };
+          grpcLineItems.push({
+            name: details.title || "",
+            quantity: item.quantity || 1,
+            price: typeof details.price === "number" ? details.price : 0,
+          });
+        }
+      }
+    }
+
+    // Request Stripe Checkout URL via gRPC payment service
+    let checkoutUrl = "";
+    try {
+      checkoutUrl = await createCheckoutSessionUrl({
+        orderId: order.id,
+        userId,
+        amount: totalPrice,
+        currency: "inr",
+        lineItems: grpcLineItems,
+      });
+    } catch (error) {
+      console.error("[ORDER SERVICE] Failed to generate Stripe Checkout URL:", error);
+    }
+
     return {
       ...order,
       items: savedItems,
+      checkoutUrl,
     };
   },
 

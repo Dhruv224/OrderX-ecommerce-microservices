@@ -12,6 +12,8 @@ const envSchema = z.object({
     .default("development"),
   INTERNAL_API_KEY: z.string().min(1),
   GRPC_PORT: z.coerce.number().default(50051),
+  STRIPE_SECRET_KEY: z.string().min(1),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1),
 });
 
 const result = envSchema.safeParse(process.env);

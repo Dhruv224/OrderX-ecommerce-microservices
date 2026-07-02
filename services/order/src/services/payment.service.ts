@@ -5,22 +5,37 @@ import { paymentClient } from "@clients/payment-client.js";
 /**
  * Calls the Payment microservice via gRPC to request a mock payment intent / URL.
  */
-export const createPaymentIntent = (
-  orderId: string,
-  userId: string,
-  amount: number,
-  currency: string = "usd"
-): Promise<string> => {
+export type GrpcLineItem = {
+  name: string;
+  quantity: number;
+  price: number;
+};
+
+export type CreateCheckoutSessionUrlInput = {
+  orderId: string;
+  userId: string;
+  amount: number;
+  currency?: string;
+  lineItems?: GrpcLineItem[];
+};
+
+export const createCheckoutSessionUrl = ({
+  orderId,
+  userId,
+  amount,
+  currency = "inr",
+  lineItems = []
+}: CreateCheckoutSessionUrlInput): Promise<string> => {
   return new Promise((resolve, reject) => {
     const metadata = new grpc.Metadata();
     metadata.set("x-internal-token", env.INTERNAL_API_KEY);
 
-    paymentClient.CreatePaymentIntent(
-      { orderId, userId, amount, currency },
+    paymentClient.CreateCheckoutSession(
+      { orderId, userId, amount, currency, lineItems },
       metadata,
       (err: any, response: any) => {
         if (err) return reject(err);
-        resolve(response?.clientSecret || "");
+        resolve(response?.checkoutUrl || "");
       }
     );
   });

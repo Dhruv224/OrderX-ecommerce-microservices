@@ -1,15 +1,18 @@
 import grpc from "@grpc/grpc-js";
-import { PaymentIntentRequest } from "../../generated/proto/payment/PaymentIntentRequest.js";
-import { PaymentIntentResponse } from "../../generated/proto/payment/PaymentIntentResponse.js";
+import stripe from "../../lib/stripe.js";
+import { CheckoutSessionRequest } from "../../generated/proto/payment/CheckoutSessionRequest.js";
+import { CheckoutSessionResponse } from "../../generated/proto/payment/CheckoutSessionResponse.js";
 
 /**
- * gRPC handler to create a mock payment intent.
+ * gRPC handler to create a Stripe Checkout Session.
  */
-export const createPaymentIntent = async (
-  call: grpc.ServerUnaryCall<PaymentIntentRequest, PaymentIntentResponse>,
-  callback: grpc.sendUnaryData<PaymentIntentResponse>
+export const createCheckoutSession = async (
+  call: grpc.ServerUnaryCall<CheckoutSessionRequest, CheckoutSessionResponse>,
+  callback: grpc.sendUnaryData<CheckoutSessionResponse>
 ) => {
-  const { orderId, amount } = call.request;
+  const { orderId, userId, amount, currency, lineItems } = call.request;
+
+  console.log("Recieved Request on to Payment service", call.request);
 
   if (!orderId) {
     return callback({
@@ -18,17 +21,61 @@ export const createPaymentIntent = async (
     });
   }
 
+  const numericAmount = Number(amount);
+  if (isNaN(numericAmount) || numericAmount <= 0) {
+    return callback({
+      code: grpc.status.INVALID_ARGUMENT,
+      details: "Amount must be a valid number greater than 0",
+    });
+  }
+
   try {
-    console.log(`[PAYMENT SERVICE gRPC] Creating mock payment intent for Order ${orderId} with amount ${amount}`);
-    
-    // Return a dummy checkout URL inside clientSecret
-    const dummyUrl = `https://mock-payments.orderx.com/pay/mock_secret_for_order_${orderId}`;
-    
-    callback(null, { clientSecret: dummyUrl });
+    console.log(`[PAYMENT SERVICE gRPC] Creating Stripe Checkout Session for Order ${orderId} with amount ${numericAmount}`);
+
+    const stripeLineItems = lineItems && lineItems.length > 0
+      ? lineItems.map((item: any) => ({
+        price_data: {
+          currency: currency || "inr",
+          product_data: {
+            name: item.name || "Product",
+          },
+          unit_amount: Math.round((item.price || 0) * 100),
+        },
+        quantity: item.quantity || 1,
+      }))
+      : [
+        {
+          price_data: {
+            currency: currency || "inr",
+            product_data: {
+              name: `Order #${orderId}`,
+            },
+            unit_amount: Math.round(numericAmount * 100),
+          },
+          quantity: 1,
+        },
+      ];
+
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: stripeLineItems,
+      mode: "payment",
+      success_url: `http://localhost:3000/success?orderId=${orderId}`,
+      cancel_url: `http://localhost:3000/cancel?orderId=${orderId}`,
+      metadata: {
+        orderId,
+        userId: userId || "",
+      },
+    });
+
+    console.log({ session: JSON.stringify(session, null, 2) })
+
+    callback(null, { checkoutUrl: session.url || "" });
   } catch (error: any) {
+    console.error("[PAYMENT SERVICE gRPC] Failed to create Stripe Checkout Session:", error);
     callback({
       code: grpc.status.INTERNAL,
-      details: error?.message || "Failed to create payment intent",
+      details: error?.message || "Failed to create Stripe Checkout Session",
     });
   }
 };

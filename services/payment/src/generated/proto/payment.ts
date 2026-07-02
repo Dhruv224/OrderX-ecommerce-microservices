@@ -9,8 +9,9 @@ type SubtypeConstructor<Constructor extends new (...args: any) => any, Subtype> 
 
 export interface ProtoGrpcType {
   payment: {
-    PaymentIntentRequest: MessageTypeDefinition
-    PaymentIntentResponse: MessageTypeDefinition
+    CheckoutSessionRequest: MessageTypeDefinition
+    CheckoutSessionResponse: MessageTypeDefinition
+    LineItem: MessageTypeDefinition
     PaymentService: SubtypeConstructor<typeof grpc.Client, _payment_PaymentServiceClient> & { service: _payment_PaymentServiceDefinition }
   }
 }

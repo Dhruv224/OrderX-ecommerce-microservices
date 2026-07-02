@@ -2,9 +2,9 @@
 
 
 export interface PaymentIntentResponse {
-  'clientSecret'?: (string);
+  'checkoutUrl'?: (string);
 }
 
 export interface PaymentIntentResponse__Output {
-  'clientSecret': (string);
+  'checkoutUrl': (string);
 }

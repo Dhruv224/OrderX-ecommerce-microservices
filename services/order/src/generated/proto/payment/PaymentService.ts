@@ -2,26 +2,26 @@
 
 import type * as grpc from '@grpc/grpc-js'
 import type { MethodDefinition } from '@grpc/proto-loader'
-import type { PaymentIntentRequest as _payment_PaymentIntentRequest, PaymentIntentRequest__Output as _payment_PaymentIntentRequest__Output } from '../payment/PaymentIntentRequest';
-import type { PaymentIntentResponse as _payment_PaymentIntentResponse, PaymentIntentResponse__Output as _payment_PaymentIntentResponse__Output } from '../payment/PaymentIntentResponse';
+import type { CheckoutSessionRequest as _payment_CheckoutSessionRequest, CheckoutSessionRequest__Output as _payment_CheckoutSessionRequest__Output } from '../payment/CheckoutSessionRequest';
+import type { CheckoutSessionResponse as _payment_CheckoutSessionResponse, CheckoutSessionResponse__Output as _payment_CheckoutSessionResponse__Output } from '../payment/CheckoutSessionResponse';
 
 export interface PaymentServiceClient extends grpc.Client {
-  CreatePaymentIntent(argument: _payment_PaymentIntentRequest, metadata: grpc.Metadata, options: grpc.CallOptions, callback: grpc.requestCallback<_payment_PaymentIntentResponse__Output>): grpc.ClientUnaryCall;
-  CreatePaymentIntent(argument: _payment_PaymentIntentRequest, metadata: grpc.Metadata, callback: grpc.requestCallback<_payment_PaymentIntentResponse__Output>): grpc.ClientUnaryCall;
-  CreatePaymentIntent(argument: _payment_PaymentIntentRequest, options: grpc.CallOptions, callback: grpc.requestCallback<_payment_PaymentIntentResponse__Output>): grpc.ClientUnaryCall;
-  CreatePaymentIntent(argument: _payment_PaymentIntentRequest, callback: grpc.requestCallback<_payment_PaymentIntentResponse__Output>): grpc.ClientUnaryCall;
-  createPaymentIntent(argument: _payment_PaymentIntentRequest, metadata: grpc.Metadata, options: grpc.CallOptions, callback: grpc.requestCallback<_payment_PaymentIntentResponse__Output>): grpc.ClientUnaryCall;
-  createPaymentIntent(argument: _payment_PaymentIntentRequest, metadata: grpc.Metadata, callback: grpc.requestCallback<_payment_PaymentIntentResponse__Output>): grpc.ClientUnaryCall;
-  createPaymentIntent(argument: _payment_PaymentIntentRequest, options: grpc.CallOptions, callback: grpc.requestCallback<_payment_PaymentIntentResponse__Output>): grpc.ClientUnaryCall;
-  createPaymentIntent(argument: _payment_PaymentIntentRequest, callback: grpc.requestCallback<_payment_PaymentIntentResponse__Output>): grpc.ClientUnaryCall;
+  CreateCheckoutSession(argument: _payment_CheckoutSessionRequest, metadata: grpc.Metadata, options: grpc.CallOptions, callback: grpc.requestCallback<_payment_CheckoutSessionResponse__Output>): grpc.ClientUnaryCall;
+  CreateCheckoutSession(argument: _payment_CheckoutSessionRequest, metadata: grpc.Metadata, callback: grpc.requestCallback<_payment_CheckoutSessionResponse__Output>): grpc.ClientUnaryCall;
+  CreateCheckoutSession(argument: _payment_CheckoutSessionRequest, options: grpc.CallOptions, callback: grpc.requestCallback<_payment_CheckoutSessionResponse__Output>): grpc.ClientUnaryCall;
+  CreateCheckoutSession(argument: _payment_CheckoutSessionRequest, callback: grpc.requestCallback<_payment_CheckoutSessionResponse__Output>): grpc.ClientUnaryCall;
+  createCheckoutSession(argument: _payment_CheckoutSessionRequest, metadata: grpc.Metadata, options: grpc.CallOptions, callback: grpc.requestCallback<_payment_CheckoutSessionResponse__Output>): grpc.ClientUnaryCall;
+  createCheckoutSession(argument: _payment_CheckoutSessionRequest, metadata: grpc.Metadata, callback: grpc.requestCallback<_payment_CheckoutSessionResponse__Output>): grpc.ClientUnaryCall;
+  createCheckoutSession(argument: _payment_CheckoutSessionRequest, options: grpc.CallOptions, callback: grpc.requestCallback<_payment_CheckoutSessionResponse__Output>): grpc.ClientUnaryCall;
+  createCheckoutSession(argument: _payment_CheckoutSessionRequest, callback: grpc.requestCallback<_payment_CheckoutSessionResponse__Output>): grpc.ClientUnaryCall;
   
 }
 
 export interface PaymentServiceHandlers extends grpc.UntypedServiceImplementation {
-  CreatePaymentIntent: grpc.handleUnaryCall<_payment_PaymentIntentRequest__Output, _payment_PaymentIntentResponse>;
+  CreateCheckoutSession: grpc.handleUnaryCall<_payment_CheckoutSessionRequest__Output, _payment_CheckoutSessionResponse>;
   
 }
 
 export interface PaymentServiceDefinition extends grpc.ServiceDefinition {
-  CreatePaymentIntent: MethodDefinition<_payment_PaymentIntentRequest, _payment_PaymentIntentResponse, _payment_PaymentIntentRequest__Output, _payment_PaymentIntentResponse__Output>
+  CreateCheckoutSession: MethodDefinition<_payment_CheckoutSessionRequest, _payment_CheckoutSessionResponse, _payment_CheckoutSessionRequest__Output, _payment_CheckoutSessionResponse__Output>
 }
