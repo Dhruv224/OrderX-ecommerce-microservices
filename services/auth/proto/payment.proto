@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package payment;
+
+service PaymentService {
+  rpc OnboardSeller (OnboardSellerRequest) returns (OnboardSellerResponse);
+  rpc GetStripeAccountStatus (StripeAccountStatusRequest) returns (StripeAccountStatusResponse);
+}
+
+message OnboardSellerRequest {
+  string email = 1;
+  string stripeAccountId = 2;
+}
+
+message OnboardSellerResponse {
+  string stripeAccountId = 1;
+  string onboardingUrl = 2;
+}
+
+message StripeAccountStatusRequest {
+  string stripeAccountId = 1;
+}
+
+message StripeAccountStatusResponse {
+  bool isVerified = 1;
+}

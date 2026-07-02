@@ -6,6 +6,8 @@ export type UserProfile = {
   email: string;
   name: string | null;
   role: Role;
+  stripeAccountId?: string | null;
+  isStripeAccountVerified?: boolean;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -22,6 +24,8 @@ const profileSelect = {
   email: true,
   name: true,
   role: true,
+  stripeAccountId: true,
+  isStripeAccountVerified: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -43,6 +47,22 @@ const userRepository = {
   findProfileById(id: string) {
     return prisma.user.findUnique({
       where: { id },
+      select: profileSelect,
+    });
+  },
+
+  updateStripeDetails(id: string, stripeAccountId: string) {
+    return prisma.user.update({
+      where: { id },
+      data: { stripeAccountId },
+      select: profileSelect,
+    });
+  },
+
+  markStripeAsVerified(id: string) {
+    return prisma.user.update({
+      where: { id },
+      data: { isStripeAccountVerified: true },
       select: profileSelect,
     });
   },

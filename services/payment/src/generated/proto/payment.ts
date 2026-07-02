@@ -12,7 +12,11 @@ export interface ProtoGrpcType {
     CheckoutSessionRequest: MessageTypeDefinition
     CheckoutSessionResponse: MessageTypeDefinition
     LineItem: MessageTypeDefinition
+    OnboardSellerRequest: MessageTypeDefinition
+    OnboardSellerResponse: MessageTypeDefinition
     PaymentService: SubtypeConstructor<typeof grpc.Client, _payment_PaymentServiceClient> & { service: _payment_PaymentServiceDefinition }
+    StripeAccountStatusRequest: MessageTypeDefinition
+    StripeAccountStatusResponse: MessageTypeDefinition
   }
 }
 

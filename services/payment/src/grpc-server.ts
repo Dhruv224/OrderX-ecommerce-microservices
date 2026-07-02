@@ -4,7 +4,7 @@ import path from "path";
 import env from "./config/env.js";
 
 // Import controller handlers
-import { createCheckoutSession } from "./controllers/grpc/payment.controller.js";
+import { createCheckoutSession, onboardSeller, getStripeAccountStatus } from "./controllers/grpc/payment.controller.js";
 
 // Import generated types
 import { ProtoGrpcType } from "./generated/proto/payment.js";
@@ -36,6 +36,8 @@ export function startGrpcServer(): Promise<void> {
 
       server.addService(paymentProto.PaymentService.service, {
         CreateCheckoutSession: grpcGuard(createCheckoutSession),
+        OnboardSeller: grpcGuard(onboardSeller),
+        GetStripeAccountStatus: grpcGuard(getStripeAccountStatus),
       });
 
       server.bindAsync(GRPC_PORT, grpc.ServerCredentials.createInsecure(), (err, port) => {

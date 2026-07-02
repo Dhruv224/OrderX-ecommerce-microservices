@@ -17,3 +17,14 @@ export const requireAuth = (
   req.user = { id: userId as string, role: userRole as Role };
   return next();
 };
+
+export const requireSeller = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+) => {
+  if (!req.user || req.user.role !== Role.SELLER) {
+    return next(new HttpError("Forbidden: Access restricted to sellers only", 403));
+  }
+  return next();
+};

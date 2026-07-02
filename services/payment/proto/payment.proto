@@ -4,6 +4,8 @@ package payment;
 
 service PaymentService {
   rpc CreateCheckoutSession (CheckoutSessionRequest) returns (CheckoutSessionResponse);
+  rpc OnboardSeller (OnboardSellerRequest) returns (OnboardSellerResponse);
+  rpc GetStripeAccountStatus (StripeAccountStatusRequest) returns (StripeAccountStatusResponse);
 }
 
 message LineItem {
@@ -22,4 +24,22 @@ message CheckoutSessionRequest {
 
 message CheckoutSessionResponse {
   string checkoutUrl = 1;
+}
+
+message OnboardSellerRequest {
+  string email = 1;
+  string stripeAccountId = 2;
+}
+
+message OnboardSellerResponse {
+  string stripeAccountId = 1;
+  string onboardingUrl = 2;
+}
+
+message StripeAccountStatusRequest {
+  string stripeAccountId = 1;
+}
+
+message StripeAccountStatusResponse {
+  bool isVerified = 1;
 }

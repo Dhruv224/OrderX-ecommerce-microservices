@@ -13,6 +13,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(1),
   INTERNAL_API_KEY: z.string().min(1),
+  PAYMENT_GRPC_URL: z.string().default("payment:50051"),
 });
 
 const result = envSchema.safeParse(process.env);
