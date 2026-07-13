@@ -14,6 +14,8 @@ const envSchema = z.object({
   GRPC_PORT: z.coerce.number().default(50051),
   STRIPE_SECRET_KEY: z.string().min(1),
   STRIPE_WEBHOOK_SECRET: z.string().min(1),
+  DATABASE_URL: z.string().min(1),
+  DEFAULT_COMMISSION_PERCENTAGE: z.coerce.number().default(0),
 });
 
 const result = envSchema.safeParse(process.env);

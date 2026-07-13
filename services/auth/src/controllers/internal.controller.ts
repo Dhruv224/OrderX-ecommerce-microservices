@@ -10,13 +10,14 @@ export const getUsersByIds = async (req: Request, res: Response) => {
 
   const map: Record<
     string,
-    { id: string; email: string; name: string | null; createdAt: Date }
+    { id: string; email: string; name: string | null; stripeAccountId?: string | null; createdAt: Date }
   > = {};
   for (const user of users) {
     map[user.id] = {
       id: user.id,
       email: user.email,
       name: user.name,
+      stripeAccountId: user.stripeAccountId || null,
       createdAt: user.createdAt,
     };
   }

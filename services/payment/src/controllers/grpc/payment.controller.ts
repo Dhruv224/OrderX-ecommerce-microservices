@@ -6,6 +6,7 @@ import { OnboardSellerRequest } from "../../generated/proto/payment/OnboardSelle
 import { OnboardSellerResponse } from "../../generated/proto/payment/OnboardSellerResponse.js";
 import { StripeAccountStatusRequest } from "../../generated/proto/payment/StripeAccountStatusRequest.js";
 import { StripeAccountStatusResponse } from "../../generated/proto/payment/StripeAccountStatusResponse.js";
+import paymentRepository from "../../repositories/payment.repository.js";
 
 /**
  * gRPC handler to create a Stripe Checkout Session.
@@ -40,6 +41,11 @@ export const createCheckoutSession = async (
           currency: currency || "inr",
           product_data: {
             name: item.name || "Product",
+            metadata: {
+              orderItemId: item.orderItemId || "",
+              sellerId: item.sellerId || "",
+              stripeAccountId: item.stripeAccountId || "",
+            },
           },
           unit_amount: Math.round((item.price || 0) * 100),
         },
@@ -68,6 +74,15 @@ export const createCheckoutSession = async (
         orderId,
         userId: userId || "",
       },
+    });
+
+    await paymentRepository.createPayment({
+      orderId,
+      userId: userId || "",
+      totalAmount: numericAmount.toString(),
+      currency: currency || "inr",
+      status: "PENDING",
+      providerSessionId: session.id,
     });
 
     callback(null, { checkoutUrl: session.url || "" });

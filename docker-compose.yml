@@ -83,6 +83,9 @@ services:
       - ./services/payment/src:/app/src
     networks:
       - ecom-network
+    depends_on:
+      payment-postgres:
+        condition: service_healthy
 
   order-studio:
     image: orderx-order-studio
@@ -123,6 +126,38 @@ services:
     depends_on:
       cart-postgres:
         condition: service_healthy
+
+  payment-studio:
+    image: orderx-payment-studio
+    build:
+      context: ./services/payment
+      dockerfile: Dockerfile
+    container_name: orderx-payment-studio
+    command: npx drizzle-kit studio --port 4985 --host 0.0.0.0
+    ports:
+      - "4985:4985"
+    env_file:
+      - .env
+      - services/payment/.env
+    volumes:
+      - ./services/payment/src:/app/src
+    networks:
+      - ecom-network
+    depends_on:
+      payment-postgres:
+        condition: service_healthy
+
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    container_name: stripe-cli
+    entrypoint: [ /bin/sh, -c ]
+    command: ["stripe listen --forward-to api-gateway:3000/api/payments/webhook --api-key $$STRIPE_SECRET_KEY"]
+    env_file:
+      - services/payment/.env
+    networks:
+      - ecom-network
+    depends_on:
+      - api-gateway
 
   api-gateway:
     image: orderx-api-gateway
@@ -222,6 +257,26 @@ services:
       timeout: 5s
       retries: 5
 
+  payment-postgres:
+    image: postgres:16
+    restart: always
+    container_name: payment-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: payment
+    ports:
+      - "5435:5432"
+    volumes:
+      - payment_postgres_data:/var/lib/postgresql/data
+    networks:
+      - ecom-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d payment" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   mongodb:
     image: mongo:7
     container_name: orderx-mongodb
@@ -278,6 +333,7 @@ volumes:
   postgres_data:
   cart_postgres_data:
   order_postgres_data:
+  payment_postgres_data:
   mongo-data:
 
 networks:

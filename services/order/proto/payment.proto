@@ -10,6 +10,9 @@ message LineItem {
   string name = 1;
   int32 quantity = 2;
   double price = 3;
+  string orderItemId = 4;
+  string sellerId = 5;
+  string stripeAccountId = 6;
 }
 
 message CheckoutSessionRequest {

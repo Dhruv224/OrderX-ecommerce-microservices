@@ -13,4 +13,5 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { method: "GET", path: "/inventory/products/" },
 
   { method: "GET", path: "/health" },
+  { method: "POST", path: "/payments/webhook" },
 ];
