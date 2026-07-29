@@ -14,6 +14,7 @@ const envSchema = z.object({
   INVENTORY_GRPC_URL: z.string().min(1),
   INTERNAL_API_KEY: z.string().min(1),
   GRPC_PORT: z.coerce.number().default(50051),
+  RABBITMQ_URI: z.string().default("amqp://admin:admin123@localhost:5672"),
 });
 
 const result = envSchema.safeParse(process.env);
