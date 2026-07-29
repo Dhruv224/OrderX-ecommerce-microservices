@@ -151,7 +151,7 @@ services:
     image: stripe/stripe-cli:latest
     container_name: stripe-cli
     entrypoint: [ /bin/sh, -c ]
-    command: ["stripe listen --forward-to api-gateway:3000/api/payments/webhook --api-key $$STRIPE_SECRET_KEY"]
+    command: [ "stripe listen --forward-to api-gateway:3000/api/payments/webhook --api-key $$STRIPE_SECRET_KEY" ]
     env_file:
       - services/payment/.env
     networks:
@@ -329,12 +329,35 @@ services:
       mongodb:
         condition: service_healthy
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: orderx-rabbitmq
+    restart: always
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - ecom-network
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
 volumes:
   postgres_data:
   cart_postgres_data:
   order_postgres_data:
   payment_postgres_data:
   mongo-data:
+  rabbitmq_data:
 
 networks:
   ecom-network:
+

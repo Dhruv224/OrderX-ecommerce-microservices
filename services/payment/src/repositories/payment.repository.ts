@@ -15,9 +15,18 @@ const paymentRepository = {
     return results[0] || null;
   },
 
+  async findPaymentByOrderId(orderId: string, tx: typeof db | Transaction = db) {
+    const results = await tx.select().from(payments).where(eq(payments.orderId, orderId)).limit(1);
+    return results[0] || null;
+  },
+
   async findSellerPayoutByOrderItemId(orderItemId: string, tx: typeof db | Transaction = db) {
     const results = await tx.select().from(sellerPayouts).where(eq(sellerPayouts.orderItemId, orderItemId)).limit(1);
     return results[0] || null;
+  },
+
+  async findSellerPayoutsByPaymentId(paymentId: string, tx: typeof db | Transaction = db) {
+    return tx.select().from(sellerPayouts).where(eq(sellerPayouts.paymentId, paymentId));
   },
 
   async createPayment(input: typeof payments.$inferInsert, tx: typeof db | Transaction = db) {
@@ -51,6 +60,17 @@ const paymentRepository = {
         updatedAt: new Date()
       })
       .where(eq(sellerPayouts.id, payoutId))
+      .returning();
+  },
+
+  async updateSellerPayoutsStatusByPaymentId(paymentId: string, status: PayoutStatus, tx: typeof db | Transaction = db) {
+    return tx
+      .update(sellerPayouts)
+      .set({
+        status,
+        updatedAt: new Date()
+      })
+      .where(eq(sellerPayouts.paymentId, paymentId))
       .returning();
   },
 

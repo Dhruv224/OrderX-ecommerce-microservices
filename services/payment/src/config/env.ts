@@ -16,6 +16,7 @@ const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().min(1),
   DATABASE_URL: z.string().min(1),
   DEFAULT_COMMISSION_PERCENTAGE: z.coerce.number().default(0),
+  RABBITMQ_URI: z.string().default("amqp://admin:admin@rabbitmq:5672"),
 });
 
 const result = envSchema.safeParse(process.env);

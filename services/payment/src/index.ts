@@ -1,8 +1,15 @@
 import { startHttpServer, stopHttpServer } from "./http-server.js";
 import { startGrpcServer, stopGrpcServer } from "./grpc-server.js";
+import { rabbitmq } from "./lib/rabbitMq.js";
+import { paymentTopology } from "./config/rabbitmq.topology.js";
+import { registerPaymentSubscribers } from "./subscribers/payment.subscriber.js";
+import env from "./config/env.js";
 
 const startServer = async (): Promise<void> => {
   try {
+    rabbitmq.initialize(env.RABBITMQ_URI, paymentTopology);
+    await registerPaymentSubscribers();
+
     await startHttpServer();
     await startGrpcServer();
   } catch (error) {
@@ -12,6 +19,12 @@ const startServer = async (): Promise<void> => {
 };
 
 const exitHandler = async () => {
+  try {
+    await rabbitmq.close();
+  } catch (error) {
+    console.error("[PAYMENT SERVICE] Error closing RabbitMQ connection:", error);
+  }
+
   try {
     await stopGrpcServer();
   } catch (error) {

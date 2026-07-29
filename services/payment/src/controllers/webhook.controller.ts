@@ -21,6 +21,8 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
   try {
     if (event.type === "checkout.session.completed") {
       await paymentService.processCompletedCheckout(event.data.object);
+    } else if (event.type === "checkout.session.expired") {
+      await paymentService.processFailedCheckout(event.data.object, "Stripe Checkout session expired");
     }
 
     res.json({ received: true });

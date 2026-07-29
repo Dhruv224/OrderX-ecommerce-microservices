@@ -3,6 +3,7 @@ import { pgTable, uuid, varchar, decimal, timestamp, pgEnum } from "drizzle-orm/
 export const paymentStatusEnum = pgEnum("payment_status", [
   "PENDING",
   "COMPLETED",
+  "FAILED",
   "REFUNDED",
   "PARTIALLY_REFUNDED"
 ]);
