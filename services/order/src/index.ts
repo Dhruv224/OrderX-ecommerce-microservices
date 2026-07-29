@@ -1,7 +1,14 @@
 import { startHttpServer, stopHttpServer } from "./http-server.js";
+import { rabbitmq } from "./lib/rabbitMq.js";
+import { orderTopology } from "./config/rabbitmq.topology.js";
+import { registerOrderSubscribers } from "./subscribers/order.subscriber.js";
+import env from "./config/env.js";
 
 const startServer = async (): Promise<void> => {
   try {
+    rabbitmq.initialize(env.RABBITMQ_URI, orderTopology);
+    await registerOrderSubscribers();
+
     await startHttpServer();
   } catch (error) {
     console.log(`[ORDER SERVICE] Error starting server: ${error}`);
@@ -10,6 +17,12 @@ const startServer = async (): Promise<void> => {
 };
 
 const exitHandler = async () => {
+  try {
+    await rabbitmq.close();
+  } catch (error) {
+    console.error("[ORDER SERVICE] Error closing RabbitMQ connection:", error);
+  }
+
   try {
     await stopHttpServer();
   } catch (error) {

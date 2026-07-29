@@ -6,6 +6,9 @@ import { getProducts } from "./inventory.service.js";
 import { struct } from "pb-util";
 import { createCheckoutSessionUrl } from "./payment.service.js";
 import { authClient } from "./auth.service.js";
+import { db } from "@/db/index.js";
+import { rabbitmq } from "@/lib/rabbitMq.js";
+import { ECOM_EXCHANGE, ORDER_ROUTING_KEYS } from "../constants/index.js";
 
 const orderService = {
   async checkout(userId: string) {
@@ -200,6 +203,106 @@ const orderService = {
     await orderRepository.updateOrderStatus(item.orderId, orderStatus);
 
     return updated[0];
+  },
+
+  /**
+   * Confirms an order after PAYMENT_COMPLETED event is received from Payment Service.
+   * Updates DB status to PROCESSING and publishes order.confirmed for Cart & Inventory services.
+   */
+  async confirmOrder(orderId: string) {
+    console.log(`[ORDER SERVICE] Confirming order ${orderId}...`);
+
+    const order = await orderRepository.findOrderById(orderId);
+    if (!order) {
+      console.error(`[ORDER SERVICE] Cannot confirm: Order ${orderId} not found.`);
+      await this.triggerSagaPaymentCompensation(orderId, "Order record not found in DB");
+      return;
+    }
+
+    try {
+      await db.transaction(async (tx) => {
+        await orderRepository.updateOrderStatus(orderId, OrderStatus.PROCESSING);
+        await orderRepository.updateAllOrderItemsStatusByOrderId(orderId, OrderItemStatus.PROCESSING);
+      });
+
+      const items = await orderRepository.findOrderItemsByOrderId(orderId);
+
+      await rabbitmq.publish(
+        ECOM_EXCHANGE,
+        ORDER_ROUTING_KEYS.ORDER_CONFIRMED,
+        {
+          orderId: order.id,
+          userId: order.userId,
+          items: items.map((item) => ({
+            orderItemId: item.id,
+            productId: item.productId,
+            quantity: item.quantity,
+            price: item.price,
+            sellerId: item.sellerId,
+          })),
+          timestamp: new Date().toISOString(),
+        }
+      );
+      console.log(`[ORDER SERVICE] Published ORDER_CONFIRMED for order ${orderId}`);
+    } catch (err: any) {
+      console.error(`[ORDER SERVICE] Failed to confirm order ${orderId}:`, err);
+      await this.triggerSagaPaymentCompensation(orderId, err.message || "Failed to update order status to CONFIRMED");
+    }
+  },
+
+  /**
+   * Cancels an order when stock allocation or inventory fails.
+   * Updates DB status to CANCELLED and publishes order.cancelled event.
+   */
+  async cancelOrder(orderId: string, reason?: string) {
+    console.log(`[ORDER SERVICE] Cancelling order ${orderId} (Reason: ${reason || "N/A"})...`);
+
+    const order = await orderRepository.findOrderById(orderId);
+    if (!order) {
+      console.warn(`[ORDER SERVICE] Order ${orderId} not found for cancellation.`);
+      return;
+    }
+
+    await db.transaction(async (tx) => {
+      await orderRepository.updateOrderStatus(orderId, OrderStatus.CANCELLED);
+      await orderRepository.updateAllOrderItemsStatusByOrderId(orderId, OrderItemStatus.CANCELLED);
+    });
+
+    try {
+      await rabbitmq.publish(
+        ECOM_EXCHANGE,
+        ORDER_ROUTING_KEYS.ORDER_CANCELLED,
+        {
+          orderId,
+          userId: order.userId,
+          reason: reason || "Order processing failed or stock allocation unavailable",
+          timestamp: new Date().toISOString(),
+        }
+      );
+      console.log(`[ORDER SERVICE] Published ORDER_CANCELLED for order ${orderId}`);
+    } catch (publishErr) {
+      console.error("[ORDER SERVICE] Failed to publish ORDER_CANCELLED event:", publishErr);
+    }
+  },
+
+  /**
+   * Publishes SAGA_COMPENSATE_PAYMENT to trigger full payment refund when order processing fails.
+   */
+  async triggerSagaPaymentCompensation(orderId: string, reason: string) {
+    try {
+      await rabbitmq.publish(
+        ECOM_EXCHANGE,
+        ORDER_ROUTING_KEYS.SAGA_COMPENSATE_PAYMENT,
+        {
+          orderId,
+          reason,
+          timestamp: new Date().toISOString(),
+        }
+      );
+      console.log(`[ORDER SERVICE] Published SAGA_COMPENSATE_PAYMENT for order ${orderId}`);
+    } catch (err) {
+      console.error("[ORDER SERVICE] Failed to publish SAGA_COMPENSATE_PAYMENT event:", err);
+    }
   },
 };
 

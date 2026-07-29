@@ -4,7 +4,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "nodemon",
-    "proto:generate": "proto-loader-gen-types --longs=String --enums=String --defaults --oneofs --grpcLib=@grpc/grpc-js --outDir=src/generated/proto/ proto/inventory.proto proto/cart.proto proto/payment.proto",
+    "proto:generate": "proto-loader-gen-types --longs=String --enums=String --defaults --oneofs --grpcLib=@grpc/grpc-js --importFileExtension=.js --outDir=src/generated/proto/ proto/inventory.proto proto/cart.proto proto/payment.proto",
     "build": "npm run proto:generate && rimraf dist && tsc && tsc-alias",
     "start": "node dist/index.js",
     "db:generate": "drizzle-kit generate",
@@ -16,6 +16,9 @@
   "dependencies": {
     "@grpc/grpc-js": "^1.12.2",
     "@grpc/proto-loader": "^0.7.13",
+    "@types/amqplib": "^0.10.8",
+    "amqp-connection-manager": "^5.0.0",
+    "amqplib": "^2.0.1",
     "axios": "^1.14.0",
     "dotenv": "^17.3.1",
     "drizzle-orm": "^0.45.2",

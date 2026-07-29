@@ -108,6 +108,14 @@ const orderRepository = {
       .where(eq(orders.id, orderId))
       .returning();
   },
+
+  async updateAllOrderItemsStatusByOrderId(orderId: string, status: OrderItemStatus) {
+    return db
+      .update(orderItems)
+      .set({ status })
+      .where(eq(orderItems.orderId, orderId))
+      .returning();
+  },
 };
 
 export default orderRepository;
