@@ -17,7 +17,7 @@ const envSchema = z.object({
   INTERNAL_API_KEY: z.string().min(1),
   JWT_SECRET: z.string().min(1),
   AUTH_SERVICE_URL: z.string().min(1),
-  RABBITMQ_URI: z.string().default("amqp://admin:admin123@localhost:5672"),
+  RABBITMQ_URI: z.string().default("amqp://admin:admin@rabbitmq:5672"),
 });
 
 const result = envSchema.safeParse(process.env);

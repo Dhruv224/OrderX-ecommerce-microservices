@@ -1,11 +1,18 @@
 import { connectDb, disconnectDb } from "@lib/db.js";
 import { startGrpcServer, stopGrpcServer } from "./grpc-server.js";
 import { startHttpServer, stopHttpServer } from "./http-server.js";
+import { rabbitmq } from "./lib/rabbitMq.js";
+import { inventoryTopology } from "./config/rabbitmq.topology.js";
+import { registerInventorySubscribers } from "./subscribers/inventory.subscriber.js";
+import env from "./config/env.js";
 
 const startServer = async (): Promise<void> => {
   try {
     await connectDb();
     console.log("[INVENTORY SERVICE] Connected to MongoDB");
+
+    rabbitmq.initialize(env.RABBITMQ_URI, inventoryTopology);
+    await registerInventorySubscribers();
 
     await startGrpcServer();
     await startHttpServer();
@@ -16,6 +23,12 @@ const startServer = async (): Promise<void> => {
 };
 
 const exitHandler = async () => {
+  try {
+    await rabbitmq.close();
+  } catch (error) {
+    console.error("[INVENTORY SERVICE] Error closing RabbitMQ connection:", error);
+  }
+
   try {
     await stopGrpcServer();
   } catch (error) {

@@ -69,6 +69,21 @@ const productRepository = {
   findByIds(productIds: string[]) {
     return Product.find({ _id: { $in: productIds } }).lean();
   },
+
+  deductStock(productId: string, quantity: number) {
+    return Product.findOneAndUpdate(
+      { _id: productId, stock: { $gte: quantity } },
+      { $inc: { stock: -quantity } },
+      { new: true }
+    ).lean();
+  },
+
+  restoreStock(productId: string, quantity: number) {
+    return Product.updateOne(
+      { _id: productId },
+      { $inc: { stock: quantity } }
+    );
+  },
 };
 
 export default productRepository;

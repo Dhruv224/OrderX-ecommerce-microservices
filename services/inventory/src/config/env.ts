@@ -16,6 +16,7 @@ const envSchema = z.object({
   AUTH_SERVICE_URL: z.string().url("AUTH_SERVICE_URL is required"),
   INTERNAL_API_KEY: z.string().min(1, "INTERNAL_API_KEY is required"),
   GRPC_PORT: z.coerce.number().default(50051),
+  RABBITMQ_URI: z.string().default("amqp://admin:admin@rabbitmq:5672"),
 });
 
 const result = envSchema.safeParse(process.env);

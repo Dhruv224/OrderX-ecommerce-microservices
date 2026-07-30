@@ -7,6 +7,8 @@ import type {
   listProductsQuerySchema,
   updateProductSchema,
 } from "@validators/product.validator.js";
+import { rabbitmq } from "../lib/rabbitMq.js";
+import { ECOM_EXCHANGE, INVENTORY_ROUTING_KEYS } from "../constants/index.js";
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
@@ -96,6 +98,64 @@ const productService = {
 
   async getByIds(productIds: string[]) {
     return productRepository.findByIds(productIds);
+  },
+
+  /**
+   * Allocates stock for an order's line items atomically.
+   * If any item fails allocation due to insufficient stock, rolls back previously deducted stock
+   * and publishes the INVENTORY_FAILED event to trigger Saga compensation.
+   */
+  async allocateStockForOrder(
+    orderId: string,
+    items: Array<{ orderItemId: string; productId: string; quantity: number; sellerId: string }>
+  ) {
+    console.log(`[INVENTORY SERVICE] Allocating stock for order ${orderId} (${items.length} items)...`);
+
+    const allocatedItems: Array<{ productId: string; quantity: number }> = [];
+
+    for (const item of items) {
+      const updated = await productRepository.deductStock(item.productId, item.quantity);
+
+      if (!updated) {
+        console.error(
+          `[INVENTORY SERVICE] Stock allocation FAILED for productId ${item.productId} (requested: ${item.quantity}). Initiating rollback...`
+        );
+
+        for (const allocated of allocatedItems) {
+          await productRepository.restoreStock(allocated.productId, allocated.quantity);
+        }
+
+        try {
+          await rabbitmq.publish(
+            ECOM_EXCHANGE,
+            INVENTORY_ROUTING_KEYS.INVENTORY_FAILED,
+            {
+              orderId,
+              reason: `Insufficient stock for product ${item.productId}`,
+              failedProductId: item.productId,
+              timestamp: new Date().toISOString(),
+            }
+          );
+          console.log(`[INVENTORY SERVICE] Published INVENTORY_FAILED for order ${orderId}`);
+        } catch (publishErr) {
+          console.error("[INVENTORY SERVICE] Failed to publish INVENTORY_FAILED event:", publishErr);
+        }
+
+        return;
+      }
+
+      allocatedItems.push({ productId: item.productId, quantity: item.quantity });
+    }
+
+    console.log(`[INVENTORY SERVICE] Successfully allocated stock for all items in order ${orderId}`);
+  },
+
+  /**
+   * Restores product stock when an order item is cancelled (e.g., seller rejection).
+   */
+  async releaseProductStock(productId: string, quantity: number) {
+    console.log(`[INVENTORY SERVICE] Restoring ${quantity} units of stock for product ${productId}...`);
+    await productRepository.restoreStock(productId, quantity);
   },
 };
 
