@@ -205,6 +205,7 @@ class RabbitMQClient {
 
                             const headers = msg.properties.headers || {};
                             const retryCount = (headers["x-retry-count"] as number) || 0;
+                            const originalRoutingKey = (headers["x-original-routing-key"] as string) || msg.fields.routingKey;
 
                             if (retryCount < maxRetries) {
                                 const nextRetryCount = retryCount + 1;
@@ -220,13 +221,21 @@ class RabbitMQClient {
 
                                 if (queueConfig?.retry) {
                                     await this.channelWrapper!.publish("", retryQueueName, parsedContent, {
-                                        headers: { ...headers, "x-retry-count": nextRetryCount },
+                                        headers: {
+                                            ...headers,
+                                            "x-retry-count": nextRetryCount,
+                                            "x-original-routing-key": originalRoutingKey,
+                                        },
                                         persistent: true,
                                         expiration: String(delayMs),
                                     });
                                 } else {
                                     await this.channelWrapper!.publish(msg.fields.exchange, msg.fields.routingKey, parsedContent, {
-                                        headers: { ...headers, "x-retry-count": nextRetryCount },
+                                        headers: {
+                                            ...headers,
+                                            "x-retry-count": nextRetryCount,
+                                            "x-original-routing-key": originalRoutingKey,
+                                        },
                                         persistent: true,
                                     });
                                 }

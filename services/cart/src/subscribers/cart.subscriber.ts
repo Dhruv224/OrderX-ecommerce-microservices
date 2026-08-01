@@ -9,7 +9,7 @@ export async function registerCartSubscribers(): Promise<void> {
   await rabbitmq.subscribe(
     CART_QUEUES.CART_EVENTS,
     async (content: any, rawMessage: ConsumeMessage) => {
-      const routingKey = rawMessage.fields.routingKey;
+      const routingKey = (rawMessage.properties.headers?.["x-original-routing-key"] as string) || rawMessage.fields.routingKey;
       console.log(`[CART SUBSCRIBER] Event received with key "${routingKey}":`, content);
 
       switch (routingKey) {

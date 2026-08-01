@@ -9,7 +9,7 @@ export async function registerPaymentSubscribers(): Promise<void> {
   await rabbitmq.subscribe(
     PAYMENT_QUEUES.ORDER_EVENTS,
     async (content: any, rawMessage: ConsumeMessage) => {
-      const routingKey = rawMessage.fields.routingKey;
+      const routingKey = (rawMessage.properties.headers?.["x-original-routing-key"] as string) || rawMessage.fields.routingKey;
       console.log(`[PAYMENT SUBSCRIBER] Event received with key "${routingKey}":`, content);
 
       switch (routingKey) {
