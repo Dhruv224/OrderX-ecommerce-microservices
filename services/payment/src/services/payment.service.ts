@@ -171,6 +171,11 @@ const paymentService = {
     const payout = await paymentRepository.findSellerPayoutByOrderItemId(orderItemId);
     if (!payout) throw new Error("Seller payout record not found");
 
+    if (payout.status === "RELEASED") {
+      console.log(`[PAYMENT SERVICE] Escrow already released for orderItemId ${orderItemId}. Skipping duplicate transfer.`);
+      return;
+    }
+
     const sellerStripeAccountId = payout.stripeAccountId;
 
     const transferAmountCents = Math.round(Number(payout.netPayoutAmount) * 100);

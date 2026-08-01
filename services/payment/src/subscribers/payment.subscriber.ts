@@ -36,6 +36,17 @@ export async function registerPaymentSubscribers(): Promise<void> {
           break;
         }
 
+        case PAYMENT_ROUTING_KEYS.ORDER_ITEM_DELIVERED: {
+          const { orderItemId } = content;
+          if (orderItemId) {
+            console.log(`[PAYMENT SUBSCRIBER] Item delivered. Releasing seller escrow for orderItemId: ${orderItemId}`);
+            await paymentService.releaseSellerEscrow(orderItemId);
+          } else {
+            console.warn("[PAYMENT SUBSCRIBER] ORDER_ITEM_DELIVERED payload missing orderItemId");
+          }
+          break;
+        }
+
         case PAYMENT_ROUTING_KEYS.SAGA_COMPENSATE_PAYMENT: {
           const { orderItemId, orderId } = content;
           if (orderItemId) {

@@ -10,6 +10,7 @@ export const ORDER_ROUTING_KEYS = {
   ORDER_CONFIRMED: "order.confirmed",
   ORDER_CANCELLED: "order.cancelled",
   ORDER_ITEM_CANCELLED: "order.item.cancelled",
+  ORDER_ITEM_DELIVERED: "order.item.delivered",
 
   // Dead Letter Queue
   DLQ: "order.dlq",

@@ -170,8 +170,12 @@ const orderService = {
   },
 
   async updateShipmentStatus(itemId: string, sellerId: string, status: string) {
-    if (status !== OrderItemStatus.SHIPPED && status !== OrderItemStatus.DELIVERED) {
-      throw new HttpError("Invalid status. Must be SHIPPED or DELIVERED", 400);
+    if (
+      status !== OrderItemStatus.SHIPPED &&
+      status !== OrderItemStatus.DELIVERED &&
+      status !== OrderItemStatus.CANCELLED
+    ) {
+      throw new HttpError("Invalid status. Must be SHIPPED, DELIVERED, or CANCELLED", 400);
     }
 
     const item = await orderRepository.findOrderItemById(itemId);
@@ -201,6 +205,39 @@ const orderService = {
     }
 
     await orderRepository.updateOrderStatus(item.orderId, orderStatus);
+
+    // Event Publishing based on status change
+    try {
+      if (status === OrderItemStatus.DELIVERED) {
+        await rabbitmq.publish(
+          ECOM_EXCHANGE,
+          ORDER_ROUTING_KEYS.ORDER_ITEM_DELIVERED,
+          {
+            orderItemId: item.id,
+            orderId: item.orderId,
+            sellerId,
+            timestamp: new Date().toISOString(),
+          }
+        );
+        console.log(`[ORDER SERVICE] Published ORDER_ITEM_DELIVERED for orderItemId ${item.id}`);
+      } else if (status === OrderItemStatus.CANCELLED) {
+        await rabbitmq.publish(
+          ECOM_EXCHANGE,
+          ORDER_ROUTING_KEYS.ORDER_ITEM_CANCELLED,
+          {
+            orderItemId: item.id,
+            orderId: item.orderId,
+            productId: item.productId,
+            quantity: item.quantity,
+            sellerId,
+            timestamp: new Date().toISOString(),
+          }
+        );
+        console.log(`[ORDER SERVICE] Published ORDER_ITEM_CANCELLED for orderItemId ${item.id}`);
+      }
+    } catch (publishErr) {
+      console.error(`[ORDER SERVICE] Failed to publish event for orderItemId ${item.id}:`, publishErr);
+    }
 
     return updated[0];
   },

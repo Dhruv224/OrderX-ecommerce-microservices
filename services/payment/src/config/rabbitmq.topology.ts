@@ -24,6 +24,10 @@ export const paymentTopology: TopologyConfig = {
         },
         {
           exchange: ECOM_EXCHANGE,
+          routingKey: PAYMENT_ROUTING_KEYS.ORDER_ITEM_DELIVERED,
+        },
+        {
+          exchange: ECOM_EXCHANGE,
           routingKey: PAYMENT_ROUTING_KEYS.INVENTORY_FAILED,
         },
         {

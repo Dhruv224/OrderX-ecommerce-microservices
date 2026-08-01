@@ -17,6 +17,7 @@ export const PAYMENT_ROUTING_KEYS = {
   // Consumed by Payment Service (Saga triggers & Compensating transactions)
   ORDER_CANCELLED: "order.cancelled",
   ORDER_ITEM_CANCELLED: "order.item.cancelled",
+  ORDER_ITEM_DELIVERED: "order.item.delivered",
   INVENTORY_FAILED: "inventory.failed",
   SAGA_COMPENSATE_PAYMENT: "saga.payment.compensate",
 } as const;
