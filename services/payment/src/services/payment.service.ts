@@ -183,7 +183,6 @@ const paymentService = {
       amount: transferAmountCents,
       currency: "inr",
       destination: sellerStripeAccountId,
-      source_transaction: payout.paymentId,
     });
 
     await paymentRepository.updateSellerPayoutStatus(payout.id, "RELEASED", transfer.id);
