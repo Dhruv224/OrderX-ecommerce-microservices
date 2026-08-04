@@ -176,13 +176,47 @@ const paymentService = {
       return;
     }
 
+    const payment = await paymentRepository.findPaymentById(payout.paymentId);
+    if (!payment) {
+      throw new Error(`Associated payment record not found for payout ${payout.id}`);
+    }
+
+    if (!payment.providerPaymentIntentId) {
+      throw new Error(`Payment record ${payment.id} does not have a providerPaymentIntentId`);
+    }
+
+    const paymentIntent = await stripe.paymentIntents.retrieve(payment.providerPaymentIntentId, {
+      expand: ["latest_charge.balance_transaction"],
+    });
+
+    const latestCharge = paymentIntent.latest_charge as any;
+    const balanceTx = latestCharge?.balance_transaction;
+    const sourceTransaction = latestCharge?.id || balanceTx?.source;
+
+    let transferAmountCents: number;
+    let transferCurrency: string;
+
+    if (balanceTx && balanceTx.exchange_rate) {
+      const exchangeRate = Number(balanceTx.exchange_rate);
+      transferAmountCents = Math.round(Number(payout.netPayoutAmount) * exchangeRate * 100);
+      transferCurrency = (balanceTx.currency || "usd").toLowerCase();
+      console.log(`[PAYMENT SERVICE] Calculated seller transfer: ${transferAmountCents} cents (${transferCurrency}) using Day-1 exchange rate ${exchangeRate}`);
+    } else if (balanceTx && balanceTx.amount && Number(payment.totalAmount) > 0) {
+      const payoutRatio = Number(payout.netPayoutAmount) / Number(payment.totalAmount);
+      transferAmountCents = Math.round(balanceTx.amount * payoutRatio);
+      transferCurrency = (balanceTx.currency || "usd").toLowerCase();
+      console.log(`[PAYMENT SERVICE] Calculated seller transfer: ${transferAmountCents} cents (${transferCurrency}) using payout ratio ${payoutRatio}`);
+    } else {
+      throw new Error(`Stripe balance transaction data missing or invalid for payment ${payment.providerPaymentIntentId}`);
+    }
+
     const sellerStripeAccountId = payout.stripeAccountId;
 
-    const transferAmountCents = Math.round(Number(payout.netPayoutAmount) * 100);
     const transfer = await stripe.transfers.create({
       amount: transferAmountCents,
-      currency: "inr",
+      currency: transferCurrency,
       destination: sellerStripeAccountId,
+      source_transaction: sourceTransaction || undefined,
     });
 
     await paymentRepository.updateSellerPayoutStatus(payout.id, "RELEASED", transfer.id);
