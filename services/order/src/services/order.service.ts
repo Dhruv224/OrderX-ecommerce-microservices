@@ -188,63 +188,72 @@ const orderService = {
       throw new HttpError("Forbidden: You are not the seller of this item", 403);
     }
 
-    const updated = await orderRepository.updateOrderItemStatus(itemId, status as OrderItemStatus);
+    let updatedItem: any;
 
-    // Dynamic aggregation: Check if all items in this order are updated to update parent order status
-    const allItems = await orderRepository.findOrderItemsByOrderId(item.orderId);
+    // Execute state update AND outbox event insertion in a single atomic database transaction
+    await db.transaction(async (tx) => {
+      const updated = await orderRepository.updateOrderItemStatus(itemId, status as OrderItemStatus, tx);
+      updatedItem = updated[0];
 
-    const statuses = allItems.map((i) => i.status);
+      // Dynamic aggregation: Check if all items in this order are updated to update parent order status
+      const allItems = await orderRepository.findOrderItemsByOrderId(item.orderId, tx);
+      const statuses = allItems.map((i) => i.status);
 
-    let orderStatus = OrderStatus.PROCESSING;
-    if (statuses.every((s) => s === OrderItemStatus.DELIVERED)) {
-      orderStatus = OrderStatus.DELIVERED;
-    } else if (statuses.every((s) => s === OrderItemStatus.CANCELLED)) {
-      orderStatus = OrderStatus.CANCELLED;
-    } else if (statuses.some((s) => s === OrderItemStatus.SHIPPED || s === OrderItemStatus.DELIVERED)) {
-      orderStatus = OrderStatus.SHIPPING;
-    }
-
-    await orderRepository.updateOrderStatus(item.orderId, orderStatus);
-
-    // Event Publishing based on status change
-    try {
-      if (status === OrderItemStatus.DELIVERED) {
-        await rabbitmq.publish(
-          ECOM_EXCHANGE,
-          ORDER_ROUTING_KEYS.ORDER_ITEM_DELIVERED,
-          {
-            orderItemId: item.id,
-            orderId: item.orderId,
-            sellerId,
-            timestamp: new Date().toISOString(),
-          }
-        );
-        console.log(`[ORDER SERVICE] Published ORDER_ITEM_DELIVERED for orderItemId ${item.id}`);
-      } else if (status === OrderItemStatus.CANCELLED) {
-        await rabbitmq.publish(
-          ECOM_EXCHANGE,
-          ORDER_ROUTING_KEYS.ORDER_ITEM_CANCELLED,
-          {
-            orderItemId: item.id,
-            orderId: item.orderId,
-            productId: item.productId,
-            quantity: item.quantity,
-            sellerId,
-            timestamp: new Date().toISOString(),
-          }
-        );
-        console.log(`[ORDER SERVICE] Published ORDER_ITEM_CANCELLED for orderItemId ${item.id}`);
+      let orderStatus = OrderStatus.PROCESSING;
+      if (statuses.every((s) => s === OrderItemStatus.DELIVERED)) {
+        orderStatus = OrderStatus.DELIVERED;
+      } else if (statuses.every((s) => s === OrderItemStatus.CANCELLED)) {
+        orderStatus = OrderStatus.CANCELLED;
+      } else if (statuses.some((s) => s === OrderItemStatus.SHIPPED || s === OrderItemStatus.DELIVERED)) {
+        orderStatus = OrderStatus.SHIPPING;
       }
-    } catch (publishErr) {
-      console.error(`[ORDER SERVICE] Failed to publish event for orderItemId ${item.id}:`, publishErr);
-    }
 
-    return updated[0];
+      await orderRepository.updateOrderStatus(item.orderId, orderStatus, tx);
+
+      // Outbox event insertion inside same SQL transaction
+      if (status === OrderItemStatus.DELIVERED) {
+        await orderRepository.createOutboxEvent(
+          {
+            aggregateType: "ORDER_ITEM",
+            aggregateId: item.id,
+            eventType: ORDER_ROUTING_KEYS.ORDER_ITEM_DELIVERED,
+            payload: {
+              orderItemId: item.id,
+              orderId: item.orderId,
+              sellerId,
+              timestamp: new Date().toISOString(),
+            },
+          },
+          tx
+        );
+        console.log(`[ORDER SERVICE] Outbox event queued: ORDER_ITEM_DELIVERED for item ${item.id}`);
+      } else if (status === OrderItemStatus.CANCELLED) {
+        await orderRepository.createOutboxEvent(
+          {
+            aggregateType: "ORDER_ITEM",
+            aggregateId: item.id,
+            eventType: ORDER_ROUTING_KEYS.ORDER_ITEM_CANCELLED,
+            payload: {
+              orderItemId: item.id,
+              orderId: item.orderId,
+              productId: item.productId,
+              quantity: item.quantity,
+              sellerId,
+              timestamp: new Date().toISOString(),
+            },
+          },
+          tx
+        );
+        console.log(`[ORDER SERVICE] Outbox event queued: ORDER_ITEM_CANCELLED for item ${item.id}`);
+      }
+    });
+
+    return updatedItem;
   },
 
   /**
    * Confirms an order after PAYMENT_COMPLETED event is received from Payment Service.
-   * Updates DB status to PROCESSING and publishes order.confirmed for Cart & Inventory services.
+   * Updates DB status to PROCESSING and queues ORDER_CONFIRMED outbox event.
    */
   async confirmOrder(orderId: string) {
     console.log(`[ORDER SERVICE] Confirming order ${orderId}...`);
@@ -258,29 +267,33 @@ const orderService = {
 
     try {
       await db.transaction(async (tx) => {
-        await orderRepository.updateOrderStatus(orderId, OrderStatus.PROCESSING);
-        await orderRepository.updateAllOrderItemsStatusByOrderId(orderId, OrderItemStatus.PROCESSING);
+        await orderRepository.updateOrderStatus(orderId, OrderStatus.PROCESSING, tx);
+        await orderRepository.updateAllOrderItemsStatusByOrderId(orderId, OrderItemStatus.PROCESSING, tx);
+
+        const items = await orderRepository.findOrderItemsByOrderId(orderId, tx);
+
+        await orderRepository.createOutboxEvent(
+          {
+            aggregateType: "ORDER",
+            aggregateId: order.id,
+            eventType: ORDER_ROUTING_KEYS.ORDER_CONFIRMED,
+            payload: {
+              orderId: order.id,
+              userId: order.userId,
+              items: items.map((item) => ({
+                orderItemId: item.id,
+                productId: item.productId,
+                quantity: item.quantity,
+                price: item.price,
+                sellerId: item.sellerId,
+              })),
+              timestamp: new Date().toISOString(),
+            },
+          },
+          tx
+        );
+        console.log(`[ORDER SERVICE] Outbox event queued: ORDER_CONFIRMED for order ${orderId}`);
       });
-
-      const items = await orderRepository.findOrderItemsByOrderId(orderId);
-
-      await rabbitmq.publish(
-        ECOM_EXCHANGE,
-        ORDER_ROUTING_KEYS.ORDER_CONFIRMED,
-        {
-          orderId: order.id,
-          userId: order.userId,
-          items: items.map((item) => ({
-            orderItemId: item.id,
-            productId: item.productId,
-            quantity: item.quantity,
-            price: item.price,
-            sellerId: item.sellerId,
-          })),
-          timestamp: new Date().toISOString(),
-        }
-      );
-      console.log(`[ORDER SERVICE] Published ORDER_CONFIRMED for order ${orderId}`);
     } catch (err: any) {
       console.error(`[ORDER SERVICE] Failed to confirm order ${orderId}:`, err);
       await this.triggerSagaPaymentCompensation(orderId, err.message || "Failed to update order status to CONFIRMED");
@@ -289,7 +302,7 @@ const orderService = {
 
   /**
    * Cancels an order when stock allocation or inventory fails.
-   * Updates DB status to CANCELLED and publishes order.cancelled event.
+   * Updates DB status to CANCELLED and queues ORDER_CANCELLED outbox event.
    */
   async cancelOrder(orderId: string, reason?: string) {
     console.log(`[ORDER SERVICE] Cancelling order ${orderId} (Reason: ${reason || "N/A"})...`);
@@ -301,44 +314,50 @@ const orderService = {
     }
 
     await db.transaction(async (tx) => {
-      await orderRepository.updateOrderStatus(orderId, OrderStatus.CANCELLED);
-      await orderRepository.updateAllOrderItemsStatusByOrderId(orderId, OrderItemStatus.CANCELLED);
-    });
+      await orderRepository.updateOrderStatus(orderId, OrderStatus.CANCELLED, tx);
+      await orderRepository.updateAllOrderItemsStatusByOrderId(orderId, OrderItemStatus.CANCELLED, tx);
 
-    try {
-      await rabbitmq.publish(
-        ECOM_EXCHANGE,
-        ORDER_ROUTING_KEYS.ORDER_CANCELLED,
+      await orderRepository.createOutboxEvent(
         {
-          orderId,
-          userId: order.userId,
-          reason: reason || "Order processing failed or stock allocation unavailable",
-          timestamp: new Date().toISOString(),
-        }
+          aggregateType: "ORDER",
+          aggregateId: orderId,
+          eventType: ORDER_ROUTING_KEYS.ORDER_CANCELLED,
+          payload: {
+            orderId,
+            userId: order.userId,
+            reason: reason || "Order processing failed or stock allocation unavailable",
+            timestamp: new Date().toISOString(),
+          },
+        },
+        tx
       );
-      console.log(`[ORDER SERVICE] Published ORDER_CANCELLED for order ${orderId}`);
-    } catch (publishErr) {
-      console.error("[ORDER SERVICE] Failed to publish ORDER_CANCELLED event:", publishErr);
-    }
+      console.log(`[ORDER SERVICE] Outbox event queued: ORDER_CANCELLED for order ${orderId}`);
+    });
   },
 
   /**
-   * Publishes SAGA_COMPENSATE_PAYMENT to trigger full payment refund when order processing fails.
+   * Queues SAGA_COMPENSATE_PAYMENT outbox event to trigger full payment refund when order processing fails.
    */
   async triggerSagaPaymentCompensation(orderId: string, reason: string) {
     try {
-      await rabbitmq.publish(
-        ECOM_EXCHANGE,
-        ORDER_ROUTING_KEYS.SAGA_COMPENSATE_PAYMENT,
-        {
-          orderId,
-          reason,
-          timestamp: new Date().toISOString(),
-        }
-      );
-      console.log(`[ORDER SERVICE] Published SAGA_COMPENSATE_PAYMENT for order ${orderId}`);
+      await db.transaction(async (tx) => {
+        await orderRepository.createOutboxEvent(
+          {
+            aggregateType: "ORDER",
+            aggregateId: orderId,
+            eventType: ORDER_ROUTING_KEYS.SAGA_COMPENSATE_PAYMENT,
+            payload: {
+              orderId,
+              reason,
+              timestamp: new Date().toISOString(),
+            },
+          },
+          tx
+        );
+      });
+      console.log(`[ORDER SERVICE] Outbox event queued: SAGA_COMPENSATE_PAYMENT for order ${orderId}`);
     } catch (err) {
-      console.error("[ORDER SERVICE] Failed to publish SAGA_COMPENSATE_PAYMENT event:", err);
+      console.error("[ORDER SERVICE] Failed to queue SAGA_COMPENSATE_PAYMENT outbox event:", err);
     }
   },
 };

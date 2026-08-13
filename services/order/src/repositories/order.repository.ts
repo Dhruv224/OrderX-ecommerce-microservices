@@ -1,7 +1,9 @@
 import { db } from "@/db/index.js";
-import { orders, orderItems } from "@/db/schema.js";
-import { eq, and } from "drizzle-orm";
+import { orders, orderItems, outboxEvents } from "@/db/schema.js";
+import { eq, asc } from "drizzle-orm";
 import { OrderStatus, OrderItemStatus } from "@/types/status.js";
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type CreateOrderInput = {
   userId: string;
@@ -19,13 +21,13 @@ export type CreateOrderItemInput = {
 };
 
 const orderRepository = {
-  async createOrder(input: CreateOrderInput) {
-    const results = await db.insert(orders).values(input).returning();
+  async createOrder(input: CreateOrderInput, tx: typeof db | Transaction = db) {
+    const results = await tx.insert(orders).values(input).returning();
     return results[0];
   },
 
-  async createOrderItems(input: CreateOrderItemInput[]) {
-    return db.insert(orderItems).values(input).returning();
+  async createOrderItems(input: CreateOrderItemInput[], tx: typeof db | Transaction = db) {
+    return tx.insert(orderItems).values(input).returning();
   },
 
   async findOrdersByUserId(userId: string) {
@@ -54,8 +56,8 @@ const orderRepository = {
     return Array.from(orderMap.values());
   },
 
-  async findOrderById(orderId: string) {
-    const rows = await db
+  async findOrderById(orderId: string, tx: typeof db | Transaction = db) {
+    const rows = await tx
       .select({
         order: orders,
         item: orderItems,
@@ -80,12 +82,12 @@ const orderRepository = {
     return order;
   },
 
-  async findOrderItemsByOrderId(orderId: string) {
-    return db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  async findOrderItemsByOrderId(orderId: string, tx: typeof db | Transaction = db) {
+    return tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
   },
 
-  async findOrderItemById(itemId: string) {
-    const results = await db.select().from(orderItems).where(eq(orderItems.id, itemId)).limit(1);
+  async findOrderItemById(itemId: string, tx: typeof db | Transaction = db) {
+    const results = await tx.select().from(orderItems).where(eq(orderItems.id, itemId)).limit(1);
     return results[0] || null;
   },
 
@@ -93,27 +95,66 @@ const orderRepository = {
     return db.select().from(orderItems).where(eq(orderItems.sellerId, sellerId));
   },
 
-  async updateOrderItemStatus(itemId: string, status: OrderItemStatus) {
-    return db
+  async updateOrderItemStatus(itemId: string, status: OrderItemStatus, tx: typeof db | Transaction = db) {
+    return tx
       .update(orderItems)
       .set({ status })
       .where(eq(orderItems.id, itemId))
       .returning();
   },
 
-  async updateOrderStatus(orderId: string, status: OrderStatus) {
-    return db
+  async updateOrderStatus(orderId: string, status: OrderStatus, tx: typeof db | Transaction = db) {
+    return tx
       .update(orders)
       .set({ status, updatedAt: new Date() })
       .where(eq(orders.id, orderId))
       .returning();
   },
 
-  async updateAllOrderItemsStatusByOrderId(orderId: string, status: OrderItemStatus) {
-    return db
+  async updateAllOrderItemsStatusByOrderId(orderId: string, status: OrderItemStatus, tx: typeof db | Transaction = db) {
+    return tx
       .update(orderItems)
       .set({ status })
       .where(eq(orderItems.orderId, orderId))
+      .returning();
+  },
+
+  async createOutboxEvent(
+    input: {
+      aggregateType: string;
+      aggregateId: string;
+      eventType: string;
+      payload: any;
+    },
+    tx: typeof db | Transaction = db
+  ) {
+    const results = await tx.insert(outboxEvents).values(input).returning();
+    return results[0];
+  },
+
+  async findPendingOutboxEvents(limitCount = 50, tx: typeof db | Transaction = db) {
+    return tx
+      .select()
+      .from(outboxEvents)
+      .where(eq(outboxEvents.status, "PENDING"))
+      .orderBy(asc(outboxEvents.createdAt))
+      .limit(limitCount);
+  },
+
+  async updateOutboxEventStatus(
+    id: string,
+    status: "PENDING" | "PROCESSING" | "PUBLISHED" | "FAILED",
+    retryCount?: number,
+    tx: typeof db | Transaction = db
+  ) {
+    return tx
+      .update(outboxEvents)
+      .set({
+        status,
+        retryCount: retryCount !== undefined ? retryCount : undefined,
+        processedAt: status === "PUBLISHED" ? new Date() : undefined,
+      })
+      .where(eq(outboxEvents.id, id))
       .returning();
   },
 };

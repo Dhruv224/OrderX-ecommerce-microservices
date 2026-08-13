@@ -1,5 +1,12 @@
-import { pgTable, uuid, varchar, decimal, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, decimal, timestamp, integer, jsonb, pgEnum } from "drizzle-orm/pg-core";
 import { OrderStatus, OrderItemStatus } from "../types/status.js";
+
+export const outboxStatusEnum = pgEnum("outbox_status", [
+  "PENDING",
+  "PROCESSING",
+  "PUBLISHED",
+  "FAILED"
+]);
 
 export const orders = pgTable("orders", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -20,4 +27,16 @@ export const orderItems = pgTable("order_items", {
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
   sellerId: varchar("seller_id", { length: 255 }).notNull(),
   status: varchar("status", { length: 50 }).$type<OrderItemStatus>().notNull().default(OrderItemStatus.PENDING),
+});
+
+export const outboxEvents = pgTable("outbox_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  aggregateType: varchar("aggregate_type", { length: 255 }).notNull(),
+  aggregateId: uuid("aggregate_id").notNull(),
+  eventType: varchar("event_type", { length: 255 }).notNull(),
+  payload: jsonb("payload").notNull(),
+  status: outboxStatusEnum("status").default("PENDING").notNull(),
+  retryCount: integer("retry_count").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  processedAt: timestamp("processed_at"),
 });

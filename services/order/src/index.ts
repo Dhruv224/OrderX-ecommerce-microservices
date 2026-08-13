@@ -2,12 +2,14 @@ import { startHttpServer, stopHttpServer } from "./http-server.js";
 import { rabbitmq } from "./lib/rabbitMq.js";
 import { orderTopology } from "./config/rabbitmq.topology.js";
 import { registerOrderSubscribers } from "./subscribers/order.subscriber.js";
+import { startOutboxWorker, stopOutboxWorker } from "./workers/outbox.worker.js";
 import env from "./config/env.js";
 
 const startServer = async (): Promise<void> => {
   try {
     rabbitmq.initialize(env.RABBITMQ_URI, orderTopology);
     await registerOrderSubscribers();
+    startOutboxWorker(30000);
 
     await startHttpServer();
   } catch (error) {
@@ -17,6 +19,8 @@ const startServer = async (): Promise<void> => {
 };
 
 const exitHandler = async () => {
+  stopOutboxWorker();
+
   try {
     await rabbitmq.close();
   } catch (error) {
