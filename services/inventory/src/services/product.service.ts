@@ -8,7 +8,9 @@ import type {
   updateProductSchema,
 } from "@validators/product.validator.js";
 import { rabbitmq } from "../lib/rabbitMq.js";
-import { ECOM_EXCHANGE, INVENTORY_ROUTING_KEYS } from "../constants/index.js";
+import { redis } from "../lib/redis.js";
+import { getOrSetCache, getCacheWithBackgroundRefresh, invalidateCachePattern } from "../utils/cache.js";
+import { ECOM_EXCHANGE, INVENTORY_ROUTING_KEYS, CACHE_KEYS, CACHE_TTL } from "../constants/index.js";
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
@@ -16,7 +18,9 @@ export type ListProductsQuery = z.infer<typeof listProductsQuerySchema>;
 
 const productService = {
   async create(sellerId: string, input: CreateProductInput) {
-    return productRepository.create({ ...input, sellerId });
+    const created = await productRepository.create({ ...input, sellerId });
+    await invalidateCachePattern(CACHE_KEYS.PRODUCT_CATALOG_PATTERN());
+    return created;
   },
 
   async list(sellerId: string, query: ListProductsQuery) {
@@ -51,6 +55,14 @@ const productService = {
     if (!product) {
       throw new HttpError("Product not found", 404);
     }
+
+    try {
+      await redis.del(CACHE_KEYS.PRODUCT_DETAIL(productId));
+      await invalidateCachePattern(CACHE_KEYS.PRODUCT_CATALOG_PATTERN());
+    } catch (err) {
+      console.error(`[CACHE INVALIDATION ERROR] Product update (${productId}):`, err);
+    }
+
     return product;
   },
 
@@ -62,38 +74,88 @@ const productService = {
     if (!deleted) {
       throw new HttpError("Product not found", 404);
     }
+
+    try {
+      await redis.del(CACHE_KEYS.PRODUCT_DETAIL(productId));
+      await invalidateCachePattern(CACHE_KEYS.PRODUCT_CATALOG_PATTERN());
+    } catch (err) {
+      console.error(`[CACHE INVALIDATION ERROR] Product remove (${productId}):`, err);
+    }
+
     return deleted;
   },
 
   async listPublic(query: ListProductsQuery) {
     const { page, limit } = query;
-    const skip = (page - 1) * limit;
+    const cacheKey = CACHE_KEYS.PRODUCT_LIST(page, limit);
 
-    const [items, total] = await Promise.all([
-      productRepository.findPage(skip, limit),
-      productRepository.countAll(),
-    ]);
+    return getOrSetCache(cacheKey, CACHE_TTL.PRODUCT_LIST, async () => {
+      const skip = (page - 1) * limit;
 
-    const sellerIds = [...new Set(items.map((p) => p.sellerId))];
-    const sellers = await authClient.getSellersByIds(sellerIds);
+      const [items, total] = await Promise.all([
+        productRepository.findPage(skip, limit),
+        productRepository.countAll(),
+      ]);
 
-    const enriched = items.map((product) => ({
-      ...product,
-      seller: sellers[product.sellerId] ?? null,
-    }));
+      const sellerIds = [...new Set(items.map((p) => p.sellerId))];
+      const sellers = await authClient.getSellersByIds(sellerIds);
 
-    return { items: enriched, page, limit, total };
+      const enriched = items.map((product) => ({
+        ...product,
+        seller: sellers[product.sellerId] ?? null,
+      }));
+
+      return { items: enriched, page, limit, total };
+    });
   },
 
   async getPublicById(productId: string) {
-    const product = await productRepository.findById(productId);
-    if (!product) {
+    const cacheKey = CACHE_KEYS.PRODUCT_DETAIL(productId);
+
+    const result = await getOrSetCache(cacheKey, CACHE_TTL.PRODUCT_DETAIL, async () => {
+      const product = await productRepository.findById(productId);
+      if (!product) {
+        return null;
+      }
+
+      const sellers = await authClient.getSellersByIds([product.sellerId]);
+      return { ...product, seller: sellers[product.sellerId] ?? null };
+    });
+
+    if (!result) {
       throw new HttpError("Product not found", 404);
     }
 
-    const sellers = await authClient.getSellersByIds([product.sellerId]);
+    return result;
+  },
 
-    return { ...product, seller: sellers[product.sellerId] ?? null };
+  /**
+   * Hotspot Product Detail View using Soft TTL + Non-Blocking Async Background Refresh.
+   * Protects against Cache Breakdown by instantly returning stale cached data (<2ms)
+   * while asynchronously refreshing Redis in the background when Soft TTL expires.
+   */
+  async getHotspotById(productId: string) {
+    const cacheKey = `hotspot:product:${productId}`;
+
+    const result = await getCacheWithBackgroundRefresh(
+      cacheKey,
+      CACHE_TTL.PRODUCT_DETAIL,
+      async () => {
+        const product = await productRepository.findById(productId);
+        if (!product) {
+          return null;
+        }
+
+        const sellers = await authClient.getSellersByIds([product.sellerId]);
+        return { ...product, seller: sellers[product.sellerId] ?? null };
+      }
+    );
+
+    if (!result) {
+      throw new HttpError("Product not found", 404);
+    }
+
+    return result;
   },
 
   async getByIds(productIds: string[]) {
@@ -147,6 +209,16 @@ const productService = {
       allocatedItems.push({ productId: item.productId, quantity: item.quantity });
     }
 
+    // Invalidate cache for allocated products
+    try {
+      for (const item of allocatedItems) {
+        await redis.del(CACHE_KEYS.PRODUCT_DETAIL(item.productId));
+      }
+      await invalidateCachePattern(CACHE_KEYS.PRODUCT_CATALOG_PATTERN());
+    } catch (err) {
+      console.error("[CACHE INVALIDATION ERROR] Stock allocation:", err);
+    }
+
     console.log(`[INVENTORY SERVICE] Successfully allocated stock for all items in order ${orderId}`);
   },
 
@@ -156,6 +228,13 @@ const productService = {
   async releaseProductStock(productId: string, quantity: number) {
     console.log(`[INVENTORY SERVICE] Restoring ${quantity} units of stock for product ${productId}...`);
     await productRepository.restoreStock(productId, quantity);
+
+    try {
+      await redis.del(CACHE_KEYS.PRODUCT_DETAIL(productId));
+      await invalidateCachePattern(CACHE_KEYS.PRODUCT_CATALOG_PATTERN());
+    } catch (err) {
+      console.error(`[CACHE INVALIDATION ERROR] Release stock (${productId}):`, err);
+    }
   },
 };
 

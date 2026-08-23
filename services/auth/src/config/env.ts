@@ -14,6 +14,10 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(1),
   INTERNAL_API_KEY: z.string().min(1),
   PAYMENT_GRPC_URL: z.string().default("payment:50051"),
+  REDIS_HOST: z.string().default("redis"),
+  REDIS_PORT: z.coerce.number().default(6379),
+  REDIS_PASSWORD: z.string().optional(),
+  SERVICE_NAME: z.string().default("auth"),
 });
 
 const result = envSchema.safeParse(process.env);

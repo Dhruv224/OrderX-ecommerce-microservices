@@ -37,7 +37,14 @@ router.get(
   controllerGuard(productController.list)
 );
 
-// Public single product (after /mine, before seller write routes)
+// Hotspot product route (uses Soft TTL + Async Background Refresh for Cache Breakdown protection)
+router.get(
+  "/products/hotspot/:id",
+  validate(productIdParamsSchema, "params"),
+  controllerGuard(productController.getHotspotById)
+);
+
+// Public single product (after /mine and /hotspot, before seller write routes)
 router.get(
   "/products/:id",
   validate(productIdParamsSchema, "params"),

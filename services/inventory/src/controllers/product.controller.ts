@@ -74,3 +74,10 @@ export const getPublicById = async (req: Request, res: Response) => {
 
   return res.status(200).json({ success: true, data: product });
 };
+
+export const getHotspotById = async (req: Request, res: Response) => {
+  const { id } = req.params as z.infer<typeof productIdParamsSchema>;
+  const product = await productService.getHotspotById(id);
+
+  return res.status(200).json({ success: true, data: product });
+};

@@ -8,6 +8,8 @@ import type {
     registerSchema,
 } from "@validators/auth.validator.js";
 import { onboardSellerPaymentService, getStripeAccountStatusService } from "./payment.service.js";
+import { redis } from "../lib/redis.js";
+import { CACHE_KEYS } from "../constants/cache.constants.js";
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -92,6 +94,11 @@ const authService = {
 
         if (!user.stripeAccountId) {
             await userRepository.updateStripeDetails(userId, stripeAccountId);
+            try {
+                await redis.del(CACHE_KEYS.SELLER_PROFILE(userId));
+            } catch (err) {
+                console.error(`[AUTH CACHE ERROR] Failed purging seller cache (${userId}):`, err);
+            }
         }
 
         return { onboardingUrl };
@@ -115,6 +122,11 @@ const authService = {
 
         if (isVerified) {
             await userRepository.markStripeAsVerified(userId);
+            try {
+                await redis.del(CACHE_KEYS.SELLER_PROFILE(userId));
+            } catch (err) {
+                console.error(`[AUTH CACHE ERROR] Failed purging seller cache (${userId}):`, err);
+            }
         }
 
         return { isStripeAccountVerified: isVerified };
