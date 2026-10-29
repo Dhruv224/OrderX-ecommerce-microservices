@@ -8,6 +8,8 @@ import {
   createProductSchema,
   listProductsQuerySchema,
   productIdParamsSchema,
+  productAutocompleteQuerySchema,
+  productSearchQuerySchema,
   updateProductSchema,
 } from "@validators/product.validator.js";
 
@@ -27,8 +29,22 @@ router.get(
   controllerGuard(productController.listPublic)
 );
 
+// Autocomplete / Typeahead
+router.get(
+  "/products/autocomplete",
+  validate(productAutocompleteQuerySchema, "query"),
+  controllerGuard(productController.autocomplete)
+);
+
+// Full Search
+router.get(
+  "/products/search",
+  validate(productSearchQuerySchema, "query"),
+  controllerGuard(productController.search)
+);
+
 // ── Seller-only routes ──
-// "mine" must be defined BEFORE "/:id" so Express doesn't match it as a param
+// Static sub-paths must be defined BEFORE "/:id" so Express doesn't match them as a param
 
 router.get(
   "/products/mine",

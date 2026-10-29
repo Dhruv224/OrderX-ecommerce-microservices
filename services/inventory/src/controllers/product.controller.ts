@@ -5,6 +5,8 @@ import {
   createProductSchema,
   listProductsQuerySchema,
   productIdParamsSchema,
+  productAutocompleteQuerySchema,
+  productSearchQuerySchema,
   updateProductSchema,
 } from "@validators/product.validator.js";
 
@@ -81,3 +83,24 @@ export const getHotspotById = async (req: Request, res: Response) => {
 
   return res.status(200).json({ success: true, data: product });
 };
+
+/**
+ * Fast Autocomplete / Typeahead Controller Handler
+ */
+export const autocomplete = async (req: Request, res: Response) => {
+  const query = req.query as unknown as z.infer<typeof productAutocompleteQuerySchema>;
+  const data = await productService.autocomplete(query);
+
+  return res.status(200).json({ success: true, data });
+};
+
+/**
+ * Full Search Controller Handler
+ */
+export const search = async (req: Request, res: Response) => {
+  const query = req.query as unknown as z.infer<typeof productSearchQuerySchema>;
+  const data = await productService.search(query);
+
+  return res.status(200).json({ success: true, data });
+};
+

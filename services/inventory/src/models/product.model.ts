@@ -35,6 +35,12 @@ const productSchema = new Schema<ProductAttrs>(
       required: true,
       trim: true,
     },
+    status: {
+      type: String,
+      enum: ["draft", "active", "archived"],
+      default: "active",
+      index: true,
+    },
     stock: {
       type: Number,
       required: true,
@@ -49,6 +55,15 @@ const productSchema = new Schema<ProductAttrs>(
   },
   { timestamps: true }
 );
+
+// Fallback Text & Compound Indexes for non-Atlas MongoDB environments
+productSchema.index(
+  { name: "text", description: "text", category: "text" },
+  { weights: { name: 10, category: 5, description: 1 }, name: "product_text_fallback_index" }
+);
+productSchema.index({ category: 1, price: 1, stock: 1 });
+productSchema.index({ name: 1 });
+
 
 productSchema.pre("validate", function (next) {
   if (this.name) this.name = this.name.trim();

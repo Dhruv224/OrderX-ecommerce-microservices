@@ -236,6 +236,87 @@ const productService = {
       console.error(`[CACHE INVALIDATION ERROR] Release stock (${productId}):`, err);
     }
   },
+
+  /**
+   * Fast Autocomplete Suggestions
+   * Uses Redis caching with a 60-second TTL for frequent typeahead queries.
+   */
+  async autocomplete(query: { q: string; limit: number }) {
+    const q = String(query.q ?? "").trim();
+    const limit = Number(query.limit) || 10;
+    const cacheKey = `products:autocomplete:${q.toLowerCase()}:${limit}`;
+
+    return getOrSetCache(cacheKey, 60, async () => {
+      return productRepository.autocomplete(q, limit);
+    });
+  },
+
+  /**
+   * Full Product Search
+   * Supports compound text, category, seller, price, stock filters with pagination.
+   */
+  async search(query: {
+    q?: string;
+    category?: string;
+    sellerId?: string;
+    status?: string;
+    minPrice?: number;
+    maxPrice?: number;
+    inStockOnly?: boolean;
+    sort: "relevance" | "price_asc" | "price_desc" | "newest";
+    page: number;
+    limit: number;
+  }) {
+    const q = typeof query.q === "string" ? query.q.trim() : undefined;
+    const category = query.category;
+    const sellerId = query.sellerId;
+    const status = query.status;
+    const minPrice = query.minPrice !== undefined ? Number(query.minPrice) : undefined;
+    const maxPrice = query.maxPrice !== undefined ? Number(query.maxPrice) : undefined;
+    const inStockOnly = Boolean(query.inStockOnly);
+    const sort = query.sort ?? "relevance";
+    const page = Number(query.page) || 1;
+    const limit = Number(query.limit) || 20;
+    const skip = (page - 1) * limit;
+
+    const cacheKey = `products:search:${JSON.stringify({
+      q: q?.toLowerCase().trim(),
+      category,
+      sellerId,
+      status,
+      minPrice,
+      maxPrice,
+      inStockOnly,
+      sort,
+      page,
+      limit,
+    })}`;
+
+    return getOrSetCache(cacheKey, 300, async () => {
+      const { items, total } = await productRepository.search({
+        q: q?.trim(),
+        category,
+        sellerId,
+        status,
+        minPrice,
+        maxPrice,
+        inStockOnly,
+        sort,
+        skip,
+        limit,
+      });
+
+
+      return {
+        items,
+        page: Number(page || 1),
+        limit: Number(limit || 20),
+        total,
+        totalPages: Math.ceil(total / Number(limit || 20)),
+      };
+    });
+  },
 };
+
 
 export default productService;
